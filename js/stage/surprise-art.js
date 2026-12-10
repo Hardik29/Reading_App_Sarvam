@@ -15,7 +15,7 @@ window.AR = window.AR || {};
   // 0 at the start and end, 1 in between: how far a surprise has come in.
   const inOut = (t) => Math.max(0, Math.min(1, Math.min(t, 1 - t) * 6));
 
-  // a small V of birds comes near, crosses behind Father Brown's head and goes away again, wings flapping
+  // a small V of birds comes near, crosses in front of Father Brown and goes away again, wings flapping
   function flock(p, pal, t, view) {
     const size = inOut(t), x0 = 242 + t * 146, base = low(view, 372 - t * 25 + 24);
     if (size < 0.1) return;

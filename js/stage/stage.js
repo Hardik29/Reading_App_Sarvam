@@ -70,8 +70,10 @@ window.AR = window.AR || {};
     view.textBottom = low / view.scale;
   }
 
-  // A page shows its text once per turn: measure it then, and draw a frame that keeps clear of it.
-  new MutationObserver(() => { if (p) { measureText(); wake(); } }).observe(document.getElementById("page"), { childList: true });
+  // A page shows its text once per turn, and the "Last time" strip comes and goes: measure then, and draw a frame that keeps clear of it.
+  const textWatch = new MutationObserver(() => { if (p) { measureText(); wake(); } });
+  textWatch.observe(document.getElementById("page"), { childList: true });
+  textWatch.observe(document.getElementById("lastTime"), { attributeFilter: ["hidden"] });
 
   function draw() {
     p.clear();
@@ -97,10 +99,16 @@ window.AR = window.AR || {};
     brush.instance(sketch);
     // p5.brush mixes its paint with white paper, which leaves white specks round every stroke on a see-through canvas.
     // So its shaders lay down the plain colour here, as see-through as the stroke is.
-    const makeShader = sketch.createShader;
-    sketch.createShader = (vert, frag) => makeShader.call(sketch, vert, frag
-      .replace("if(maskAlpha==0.0){outColor=source;return;}", "if(maskAlpha==0.0)discard;")
-      .replace("vec3 bgColor=", "outColor=vec4(u_color*mixIntensity,mixIntensity);return;vec3 bgColor="));
+    const makeShader = sketch.createShader, EMPTY = "if(maskAlpha==0.0){outColor=source;return;}", PAPER = "vec3 bgColor=";
+    let warned = false;
+    sketch.createShader = (vert, frag) => {
+      if (!warned && !(frag.includes(EMPTY) && frag.includes(PAPER))) {
+        warned = true;
+        console.warn("p5.brush has changed: strokes will have white specks (see js/stage/stage.js)");
+      }
+      return makeShader.call(sketch, vert, frag.replace(EMPTY, "if(maskAlpha==0.0)discard;")
+        .replace(PAPER, "outColor=vec4(u_color*mixIntensity,mixIntensity);return;" + PAPER));
+    };
     sketch.setup = () => {
       const r = stageEl.getBoundingClientRect();
       sketch.createCanvas(Math.max(10, r.width), Math.max(10, r.height), sketch.WEBGL).parent(stageEl);

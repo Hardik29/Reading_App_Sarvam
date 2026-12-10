@@ -96,28 +96,33 @@ window.AR = window.AR || {};
       }
     },
 
-    // dread: charcoal strokes creep in from both sides, and stay
+    // dread: bare branches creep in from both sides, below the middle of the stage, and stay
     dark(pal, t, view) {
-      const top = topOf(view) + 8, high = BOTTOM - 20 - top;
-      for (let k = 0; k < 16; k++) {
-        const j = k >> 1, right = k % 2;
-        const grow = easeOut(clamp01(t * 1.8 - rnd(k, 1) * 0.8));
-        if (grow < 0.02 || high < 10) continue;
-        const edge = right ? RIGHT(view) + 4 : LEFT(view) - 4, long = (38 + rnd(k, 2) * 40) * grow * (right ? -1 : 1);
-        const y = top + high * (j + 0.2 + rnd(k, 3) * 0.6) / 8;
-        const slant = (rnd(k, 4) - 0.35) * 45, reach = (f, n) => Math.max(top, Math.min(BOTTOM, y + slant * grow * f + (rnd(k, n) - 0.5) * 7));
-        strokeCurve("charcoal", pal.tree, 4, [[edge, y, 1.3], [edge + long * 0.4, reach(0.4, 5), 1.1], [edge + long * 0.75, reach(0.75, 6), 0.8], [edge + long, reach(1, 7), 0.3]]);
+      const top = Math.max(topOf(view) + 6, BOTTOM / 2);
+      for (let b = 0; b < 4; b++) {
+        const dir = b % 2 ? -1 : 1, edge = dir > 0 ? LEFT(view) - 3 : RIGHT(view) + 3;
+        const low = top + (BOTTOM - top) * ((b < 2 ? 0.32 : 0.62) + (rnd(b, 1) - 0.5) * 0.16);
+        const grow = easeOut(clamp01(t * 1.5 - b * 0.1));
+        // one crooked branch (nodes 0..6) and three twigs from its nodes 2, 3 and 4
+        const main = branchNodes(edge, low, dir, -0.25 - rnd(b, 2) * 0.2, 74 + rnd(b, 3) * 14, 6, b, top);
+        drawBranch(pal.tree, 2.3, main, grow);
+        for (let j = 2; j < 5; j++) {
+          const twig = branchNodes(main[j][0], main[j][1], dir, j % 2 ? 0.35 : -1.1, 30 - j * 3, 3, b * 5 + j, top);
+          drawBranch(pal.tree, 1.1, twig, clamp01((grow - j / 6) * 3));
+        }
       }
     },
 
-    // surprise: a few warm sparks rise from the lamp
+    // surprise: a few warm sparks rise from the lamp; once the lamp has panned away they drift in from that side
     idea(pal, t, view) {
       const lamp = onImage(0.163, 0.61, view);
-      if (!lamp || lamp.x < LEFT(view)) return;
+      if (!lamp) return;
+      const x0 = Math.max(LEFT(view) + 2, Math.min(RIGHT(view) - 2, lamp.x)), drift = Math.sign(x0 - lamp.x) * 70;
       for (let k = 0; k < 5; k++) {
         const u = (t - k * 0.1) / 0.55;
         if (u <= 0 || u >= 1) continue;
-        const path = (v) => [lamp.x + (rnd(k, 1) - 0.5) * 60 * v + Math.sin(v * 7 + k) * 4, lamp.y - 75 * v];
+        const spread = drift ? drift * (0.5 + rnd(k, 1) * 0.5) : (rnd(k, 1) - 0.5) * 60;
+        const path = (v) => [x0 + spread * v + Math.sin(v * 7 + k) * 4, lamp.y - 75 * v];
         const a = path(u), b = path(Math.min(1, u + 0.1));
         if (b[1] < topOf(view) + 4) continue;
         strokeLine("paint", pal.win, 1.5 * (1 - u * 0.6), a[0], a[1], b[0], b[1]);
@@ -136,6 +141,31 @@ window.AR = window.AR || {};
       }
     },
   };
+
+  // The nodes of a crooked bare branch: n steps from (x, y) towards dir, turning a little at each. It stops short of
+  // Father Brown (45 from x = 300) and stays between top and the foot of the stage.
+  function branchNodes(x, y, dir, angle, long, n, seed, top) {
+    const nodes = [[x, y]];
+    for (let k = 0; k < n; k++) {
+      const turn = angle + (k % 2 ? 0.45 : -0.45) * (0.5 + rnd(seed + 3, k + 11));
+      x += dir * Math.cos(turn) * long / n;
+      x = dir > 0 ? Math.min(x, 255) : Math.max(x, 345);
+      y = Math.max(top, Math.min(BOTTOM - 4, y + Math.sin(turn) * long / n));
+      nodes.push([x, y]);
+    }
+    return nodes;
+  }
+
+  // The first part of a branch (grow = 0..1), thick where it starts and fine at the tip.
+  function drawBranch(color, weight, nodes, grow) {
+    const reach = grow * (nodes.length - 1);
+    if (reach < 0.2) return;
+    const pts = [];
+    for (let k = 0; k < reach; k++) pts.push([nodes[k][0], nodes[k][1], 1.3 - 1.05 * k / reach]);
+    const k = Math.ceil(reach) - 1, f = reach - k, from = nodes[k], to = nodes[k + 1];
+    pts.push([from[0] + (to[0] - from[0]) * f, from[1] + (to[1] - from[1]) * f, 0.25]);
+    strokeCurve("charcoal", color, weight, pts, 0.15);
+  }
 
   // A pointed leaf, turned by angle.
   function leaf(color, x, y, size, angle) {

@@ -34,6 +34,7 @@ STROKES = """(() => {
     if (pts.some(([x, y]) => y < view.textBottom + 4 - 0.01)) bad.add(name + ': above the text bottom ' + view.textBottom);
     if (!isSurprise && strokes > 16) bad.add(name + ': ' + strokes + ' strokes in one frame');
     if (isSurprise && pts.some(([x]) => Math.abs(x - 300) > 110)) bad.add(name + ': more than 110 from Father Brown');
+    if (name === 'dark' && pts.some(([x, y]) => y < 280 - 0.01 || Math.abs(x - 300) < 40)) bad.add('dark: above the middle or over Father Brown');
     return strokes;
   };
   const drawn = {};
@@ -79,11 +80,11 @@ def open_reader(browser, problems, w, h, motion="no-preference"):
     return ctx, page
 
 
-def enter(page, scene):
-    """Go to the first text page of a scene, coming from another scene, and wait until it is on the stage."""
-    page.evaluate("""(s) => { const at = (f) => AR.reader.pages.findIndex((q) => q.type === 'text' && f(q.scene.scene));
+def enter(page, scene, last=False):
+    """Go to the first (or last) text page of a scene, coming from another scene, and wait until it is on the stage."""
+    page.evaluate("""([s, last]) => { const at = (f) => AR.reader.pages.findIndex((q) => q.type === 'text' && f(q.scene.scene));
       if (Stage.current() === s) AR.goTo(at((x) => x !== s), false);
-      AR.goTo(at((x) => x === s), false); }""", scene)
+      AR.goTo(last ? AR.reader.pages.findLastIndex((q) => q.type === 'text' && q.scene.scene === s) : at((x) => x === s), false); }""", [scene, last])
     page.wait_for_function("(s) => Stage.current() === s", arg=scene, timeout=10000)
 
 
@@ -132,9 +133,9 @@ def scene_check(page, scene):
     return problems
 
 
-def drawn_check(page, scene):
+def drawn_check(page, scene, last=False):
     """The feeling really shows: some pixels of the canvas are painted, in every frame and without white specks."""
-    enter(page, scene)
+    enter(page, scene, last)
     counts, white = [], 0
     for _ in range(6):
         page.wait_for_timeout(350)
@@ -143,11 +144,36 @@ def drawn_check(page, scene):
         white = max(white, w)
     problems = []
     if max(counts) < 60:
-        problems.append(f"{scene}: the feeling covers only {max(counts)} pixels")
+        problems.append(f"{scene}{' (last page)' if last else ''}: the feeling covers only {max(counts)} pixels")
     if 0 in counts[counts.index(max(counts)):] and scene != "release":
         problems.append(f"{scene}: the feeling flickers, painted pixels {counts}")
     if scene in ("seafront", "twilight", "dark") and white:
         problems.append(f"{scene}: {white} white pixels round dark strokes")
+    return problems
+
+
+def last_time_check(page):
+    """The "Last time" strip shows without a page turn: the birds keep clear of it, and may come back when it hides."""
+    problems = []
+    enter(page, "twilight")
+    page.wait_for_timeout(4000)
+    painted = """(() => { const r = document.getElementById('lastTime').getBoundingClientRect();
+      const c = document.querySelector('#stage canvas'), top = c.getBoundingClientRect().top;
+      const d = document.createElement('canvas'); d.width = c.width; d.height = c.height;
+      const g = d.getContext('2d'); g.drawImage(c, 0, 0);
+      const px = g.getImageData(0, Math.round(r.top - top), c.width, Math.round(r.height)).data;
+      let n = 0; for (let i = 3; i < px.length; i += 4) if (px[i] > 20) n++;
+      return [n, Math.round(r.height)]; })()"""
+    page.evaluate("AR.lastTime.show()")
+    for _ in range(4):
+        page.wait_for_timeout(400)
+        n, high = page.evaluate(painted)
+        if not high:
+            problems.append("last time: the strip does not show")
+        if n:
+            problems.append(f"last time: {n} painted pixels behind the strip")
+            break
+    page.evaluate("AR.lastTime.hide()")
     return problems
 
 
@@ -209,8 +235,11 @@ def run(browser):
         for scene in SCENES:
             found += scene_check(page, scene)
             found += drawn_check(page, scene)
+        for scene in ("idea", "room"):   # the lamp and the window pan along with the image
+            found += drawn_check(page, scene, last=True)
         if name == "phone":
             found += strokes_check(page)
+            found += last_time_check(page)
             found += rest_check(page)
             found += bedtime_check(page)
         ctx.close()
