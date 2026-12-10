@@ -62,14 +62,26 @@ body.classic #read { --action-h: 64px; --page-ink: var(--ink); }
 @keyframes turnPrev { 0% { transform: none; opacity: 1; } 40% { transform: rotateY(28deg); opacity: 0; }
   41% { transform: rotateY(-10deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
 
-/* the stage canvas (painted by js/stage/) fills the page behind the text */
+/* the stage (js/stage/) fills the page behind the text: scene images, Father Brown, then the p5.brush canvas */
 #stage { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
+#stage, .scene-layer { background: linear-gradient(var(--sky-top), var(--sky-bottom)); }
+#scenes, .scene-layer { position: absolute; inset: 0; }
+.scene-layer .back, .scene-layer .near { position: absolute; left: 0; bottom: 0; }   /* sized and moved by js/stage/layers.js */
+.scene-layer .back { max-width: none; object-fit: cover; object-position: bottom;
+  -webkit-mask-image: linear-gradient(transparent, #000 45%); mask-image: linear-gradient(transparent, #000 45%); }
+.scene-layer .near { height: 13%; background: repeat-x left bottom / auto 100%; }
+#brown { position: absolute; left: 50%; bottom: 4.5%; height: 21%; }
+#brown img { position: absolute; bottom: 0; height: 100%; max-width: none; transform: translateX(-50%); opacity: 0; }
+#brown img.on { opacity: 1; }
+#brown.back { transform: scaleX(-1); }
+#stage.waiting { background: var(--paper); }
+#stage.waiting #scenes { display: none; }
 #stage canvas { position: absolute; inset: 0; display: block; }
 body.classic #stage { visibility: hidden; }
 
-/* waiting screen while the first scene is painted; the stage strip below stays visible */
-/* No background of its own: the stage canvas paints the paper (and Father Brown) behind it. An opaque
-   box here hid the canvas strip below it. The page and header stay hidden until the book opens. */
+/* waiting screen while the first scene loads; the stage strip below stays visible */
+/* No background of its own: the stage shows the paper (and Father Brown) behind it. An opaque
+   box here hid the stage strip below it. The page and header stay hidden until the book opens. */
 .loading { position: absolute; inset: 0 0 var(--action-h) 0; z-index: 6; display: grid; place-items: center; color: var(--ink); }
 .loading:not([hidden]) ~ .read-head, .loading:not([hidden]) ~ .page-box { visibility: hidden; }
 .loading[hidden] { display: none; }

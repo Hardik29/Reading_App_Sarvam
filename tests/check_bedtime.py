@@ -24,9 +24,9 @@ def shot(browser, problems, hour, toggle=False):
     page.click("#readBtn")
     page.wait_for_function("AR.reader.index >= 0", timeout=90000)
     page.wait_for_selector("#loading", state="hidden", timeout=90000)
-    # only the scene measured needs its plate (the others keep painting in the background)
+    # only the scene measured needs its images (the others keep loading in the background)
     page.wait_for_function("""(() => { const id = AR.reader.pages[AR.reader.index].scene.scene;
-      return Stage.current() === id && Stage.isPainted([id]); })()""", timeout=90000, polling=500)
+      return Stage.current() === id && Stage.isLoaded([id]); })()""", timeout=90000, polling=500)
     if toggle:
         page.click("#fontBtn")
         page.click("#bedToggle")

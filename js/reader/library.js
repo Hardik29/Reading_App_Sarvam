@@ -69,8 +69,11 @@ window.AR = window.AR || {};
 
   // ================= OPEN THE BOOK =================
   // Open at the saved place (pages depend on screen size, so split them now).
-  // Only the first scene is painted here, behind a waiting screen; the others paint in the background.
+  // Only the first scene is loaded here, behind a waiting screen; the others load in the background.
   const loading = $("loading");
+
+  // Ask for the story font now (js/main.js waits for it): the book opens so fast that the text would move when it arrives.
+  if (document.fonts) ["", "italic ", "600 "].forEach((style) => document.fonts.load(style + '20px "Literata"').catch(() => {}));
 
   function openReader() {
     const reader = AR.reader;
@@ -86,27 +89,23 @@ window.AR = window.AR || {};
     reader.index = -1;
 
     const first = pages[target].scene.scene;
-    const order = [first, ...AR.sceneNames.filter((s) => s !== first)];
+    const loadRest = () => AR.sceneNames.forEach((s) => window.Stage.prepare(s));
     if (!AR.settings.ambient) { AR.goTo(target, false); return; }
-    if (window.Stage.isPainted([first])) {
+    if (window.Stage.isLoaded([first])) {
       AR.goTo(target, false);
-      window.Stage.paintRest(order.slice(1));
+      loadRest();
       return;
     }
 
-    // paint only the first scene behind the waiting screen, then the rest while the reader reads
+    // load only the first scene behind the waiting screen, then the rest while the reader reads
     $("loadLine").textContent = startLine(pages[target]);
     loading.hidden = false;
     window.Stage.setWaiting(true);
-    window.Stage.paintFirst(first, (done, total) => {
-      const pct = Math.round((done / total) * 100);
-      $("loadMeter").style.width = pct + "%";
-      $("loadPct").textContent = pct + "%";
-    }, () => {
+    window.Stage.prepare(first, () => {
       window.Stage.setWaiting(false);
       loading.hidden = true;
       AR.goTo(target, false);
-      window.Stage.paintRest(order.slice(1));
+      loadRest();
     });
   }
 

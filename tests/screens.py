@@ -7,8 +7,8 @@ Each shot is taken at phone (390x844) and laptop (1280x800) size, with reduced m
 no walking band) and a fixed localStorage seed ("ambient-reading": started, word 0).
 Stable at any clock time: the seed always sets bedtime explicitly, as {on, period} with the same
 period key the app computes (see periodKey() in js/core/bedtime.js), so the 9 pm - 6 am auto-bedtime never
-changes a shot. Math.random is replaced by a seeded generator from the test side, so the painted
-scenes come out the same every run. App files are not touched.
+changes a shot. Math.random is replaced by a seeded generator from the test side, so the birds
+and leaves come out the same every run. App files are not touched.
 LIMIT is the mean difference on a 0-255 scale; 1.0 is the brief's value (not loosened).
 """
 import pathlib
@@ -62,7 +62,7 @@ def capture(out):
                     page.click("#readBtn")
                     page.wait_for_selector("#read", state="visible", timeout=30000)
                     page.wait_for_selector("#loading", state="hidden", timeout=120000)
-                    page.wait_for_function("Stage.isPainted(AR.sceneNames)", timeout=120000)
+                    page.wait_for_function("Stage.isLoaded(AR.sceneNames)", timeout=120000)
                     if shot == "hook-page":
                         for _ in range(200):
                             if page.query_selector('[data-act="next-scene"]'):

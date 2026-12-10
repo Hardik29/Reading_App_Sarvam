@@ -81,7 +81,7 @@ window.AR = window.AR || {};
     pageEl.querySelector(".streak").textContent = AR.streak.doneToday() ? `Today's scene done · ${AR.streak.current()}-day streak` : "";
   }
 
-  // Where the backdrop sits on page i. The plate is 1.5 worlds wide, so it pans inside one scene (a run of pages
+  // Where the backdrop sits on page i. The image is wider than the stage, so it pans inside one scene (a run of pages
   // with the same scene id) and never wraps: pan = min(PAN_MAX, perPage * pages since the run began).
   // run = the first page of that run; a new run starts at pan 0.
   function panFor(i) {
@@ -98,7 +98,7 @@ window.AR = window.AR || {};
     window.Stage.setScene(entry.scene);
   }
 
-  // "Loading while you read": once a page is shown, paint the next page's scene ahead of time.
+  // "Loading while you read": once a page is shown, load the next page's scene ahead of time.
   // Later this is also where AI-made assets would be fetched.
   function prepareNext() {
     $("ready").classList.remove("on");

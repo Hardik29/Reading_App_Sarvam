@@ -96,7 +96,7 @@ def run(browser):
                 continue
             for which, index in (("first", first), ("lowest", page.evaluate(LOWEST + f"('{scene}')"))):
                 page.evaluate(f"AR.goTo({index}, false)")
-                page.wait_for_function(f"Stage.current() === '{scene}' && Stage.isPainted(['{scene}'])", timeout=90000, polling=500)
+                page.wait_for_function(f"Stage.current() === '{scene}' && Stage.isLoaded(['{scene}'])", timeout=90000, polling=500)
                 page.wait_for_timeout(2200)   # scene colours and the bedtime dim settle
                 boxes = page.evaluate(LINES)
                 shown = Image.open(io.BytesIO(page.screenshot())).convert("RGB")

@@ -1,0 +1,127 @@
+// The scene images: one layer per scene (sky colours, backdrop, near strip) with Father Brown in front.
+// They are plain page elements inside #stage; the p5.brush canvas (js/stage/stage.js) lies on top of them.
+// A scene whose images are missing shows its sky colours only.
+// Uses: css/reader.css (sizes), css/scenes.css (sky colours), img/.
+// Adds: AR.layers = { load(id) -> Promise<boolean>, isLoaded(id), show(id, fadeMs), place(panShare, offsetPx), pose(name, facing) }.
+window.AR = window.AR || {};
+(() => {
+  const NEAR = { idea: "dark-near", release: "room-near" };   // these two share a strip with another scene
+  const POSES = ["stand", "walk-1", "walk-2", "walk-3"];
+  const LOAD_MS = 8000;       // give up on a scene's images after this long
+  const NEAR_SHARE = 0.13;    // the strip's height as a share of the stage (same as .near in css/reader.css)
+  const stageEl = document.getElementById("stage");
+
+  function add(parent, tag, className) {
+    const el = document.createElement(tag);
+    el.className = className;
+    parent.appendChild(el);
+    return el;
+  }
+
+  const scenesEl = add(stageEl, "div", "");
+  scenesEl.id = "scenes";
+  const brownEl = add(stageEl, "div", "");
+  brownEl.id = "brown";
+  const men = POSES.map((name) => {
+    const img = add(brownEl, "img", name === "stand" ? "on" : "");
+    img.src = `img/brown-${name}.webp`;
+    img.alt = "";
+    img.dataset.pose = name;
+    return img;
+  });
+
+  const layers = {};   // scene id -> { el, back, near, nearRatio }; back and near exist only once loaded
+  const loads = {};    // scene id -> the promise from load()
+  const loaded = {};   // scene id -> true once load() has finished (well or badly)
+  let onStage = [];    // the scenes now on the stage, bottom first
+  let current = null;
+  let panShare = 0, offset = 0;
+  let fadeTimer = null;
+
+  function layerFor(id) {
+    if (!layers[id]) {
+      const el = document.createElement("div");
+      el.className = "scene-layer scene-probe";   // .scene-probe + data-scene give it that scene's colours
+      el.dataset.scene = id;
+      layers[id] = { el };
+    }
+    return layers[id];
+  }
+
+  function fetchImage(name) {
+    const img = new Image();
+    img.src = `img/${name}.webp`;
+    return img.decode().then(() => img);   // fails when the file is missing
+  }
+
+  // Get a scene's images ready. Never fails: gives false when they are missing or too slow.
+  function load(id) {
+    if (!loads[id]) {
+      const images = Promise.all([fetchImage(id), fetchImage(NEAR[id] || id + "-near")]);
+      const tooLong = new Promise((_, fail) => setTimeout(fail, LOAD_MS));
+      loads[id] = Promise.race([images, tooLong]).then(([back, near]) => {
+        const layer = layerFor(id);
+        layer.back = back;
+        back.className = "back";
+        layer.el.appendChild(back);
+        layer.near = add(layer.el, "div", "near");
+        layer.near.style.backgroundImage = `url("${near.src}")`;
+        layer.nearRatio = near.naturalWidth / near.naturalHeight;
+        return true;
+      }).catch(() => false).then((ok) => { loaded[id] = true; place(panShare, offset); return ok; });
+    }
+    return loads[id];
+  }
+
+  // Cross-fade to a scene. Going back to a scene that is still fading out fades the ones above it away instead.
+  function show(id, fadeMs) {
+    if (!onStage.includes(id)) {
+      const el = layerFor(id).el;
+      if (!onStage.length) fadeMs = 0;
+      el.style.transition = "none";
+      el.style.opacity = 0;
+      scenesEl.appendChild(el);
+      void el.offsetWidth;   // start the fade from 0
+      onStage.push(id);
+    }
+    current = id;
+    const top = onStage.indexOf(id);
+    onStage.forEach((s, i) => {
+      layers[s].el.style.transition = `opacity ${fadeMs}ms linear`;
+      layers[s].el.style.opacity = i <= top ? 1 : 0;
+    });
+    clearTimeout(fadeTimer);
+    fadeTimer = setTimeout(() => {
+      onStage.forEach((s) => { if (s !== id) layers[s].el.remove(); });
+      onStage = [id];
+    }, fadeMs);
+    place(panShare, offset);
+  }
+
+  // Put the current scene in place: the backdrop panShare (0..1) of the way along, the strip moved by offsetPx.
+  // A scene that is fading out keeps the place it had.
+  function place(pan, offsetPx) {
+    panShare = pan;
+    offset = offsetPx;
+    const layer = layers[current];
+    if (!layer || !layer.back) return;
+    const w = stageEl.clientWidth, h = stageEl.clientHeight;
+    const backH = Math.max(h, (w * 9) / 16), backW = (backH * 16) / 9;
+    layer.back.style.width = backW + "px";
+    layer.back.style.height = backH + "px";
+    layer.back.style.transform = `translateX(${-(backW - w) * panShare}px)`;
+    const tile = h * NEAR_SHARE * layer.nearRatio;   // the strip repeats, so it only ever moves by part of one tile
+    layer.near.style.width = w + tile + "px";
+    layer.near.style.transform = `translateX(${-(offset % tile)}px)`;
+  }
+
+  // Father Brown: name = stand | walk-1 | walk-2 | walk-3, facing = 1 (right) | -1 (left).
+  function pose(name, facing) {
+    men.forEach((img) => img.classList.toggle("on", img.dataset.pose === name));
+    brownEl.classList.toggle("back", facing < 0);
+  }
+
+  new ResizeObserver(() => place(panShare, offset)).observe(stageEl);
+
+  AR.layers = { load, isLoaded: (id) => !!loaded[id], show, place, pose };
+})();
