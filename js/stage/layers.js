@@ -2,7 +2,8 @@
 // They are plain page elements inside #stage; the p5.brush canvas (js/stage/stage.js) lies on top of them.
 // A scene whose images are missing shows its sky colours only.
 // Uses: css/reader.css (sizes), css/scenes.css (sky colours), img/.
-// Adds: AR.layers = { load(id) -> Promise<boolean>, isLoaded(id), show(id, fadeMs), place(panShare, offsetPx), pose(name, facing) }.
+// Adds: AR.layers = { load(id) -> Promise<boolean>, isLoaded(id), show(id, fadeMs), place(panShare, offsetPx), pose(name, facing),
+//   point(fx, fy) -> { x, y } }.
 window.AR = window.AR || {};
 (() => {
   const NEAR = { idea: "dark-near", release: "room-near" };   // these two share a strip with another scene
@@ -40,6 +41,7 @@ window.AR = window.AR || {};
   let onStage = [];    // the scenes now on the stage, bottom first
   let current = null;
   let panShare = 0, offset = 0;
+  let frame = null;    // where the current backdrop lies on the stage, in px: { left, top, w, h }; null without an image
   let fadeTimer = null;
 
   function layerFor(id) {
@@ -107,6 +109,7 @@ window.AR = window.AR || {};
   function place(pan, offsetPx) {
     panShare = pan;
     offset = offsetPx;
+    frame = null;
     const layer = layers[current];
     if (!layer || !layer.back) return;
     const w = stageEl.clientWidth, h = stageEl.clientHeight;
@@ -114,13 +117,20 @@ window.AR = window.AR || {};
     const backH = Math.max(h * (room ? ROOM_SIZE : 1), (w * 9) / 16), backW = (backH * 16) / 9;
     layer.back.style.width = backW + "px";
     layer.back.style.height = backH + "px";
-    layer.back.style.bottom = room ? h * ROOM_RISE + "px" : "0";
-    layer.back.style.transform = `translateX(${-(backW - w) * panShare}px)`;
+    const left = -(backW - w) * panShare, bottom = room ? h * ROOM_RISE : 0;
+    layer.back.style.bottom = bottom + "px";
+    layer.back.style.transform = `translateX(${left}px)`;
+    frame = { left, top: h - bottom - backH, w: backW, h: backH };
     const nearH = h * (room ? ROOM_NEAR : NEAR_SHARE);
     layer.near.style.height = nearH + "px";
     const tile = nearH * layer.nearRatio;   // the strip repeats, so it only ever moves by part of one tile
     layer.near.style.width = w + tile + "px";
     layer.near.style.transform = `translateX(${-(offset % tile)}px)`;
+  }
+
+  // Where a spot of the current backdrop (fractions of its width and height) is on the stage, in px; null without an image.
+  function point(fx, fy) {
+    return frame && { x: frame.left + frame.w * fx, y: frame.top + frame.h * fy };
   }
 
   // Father Brown: name = stand | walk-1 | walk-2 | walk-3, facing = 1 (right) | -1 (left).
@@ -131,5 +141,5 @@ window.AR = window.AR || {};
 
   new ResizeObserver(() => place(panShare, offset)).observe(stageEl);
 
-  AR.layers = { load, isLoaded: (id) => !!loaded[id], show, place, pose };
+  AR.layers = { load, isLoaded: (id) => !!loaded[id], show, place, pose, point };
 })();

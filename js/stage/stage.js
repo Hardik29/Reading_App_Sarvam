@@ -3,21 +3,22 @@
 // How it works:
 // - The scenes and Father Brown are images (js/stage/layers.js). This file says which scene is shown, how far
 //   its backdrop has panned and which pose he has; a walk runs on requestAnimationFrame.
-// - The canvas only draws birds, leaves and surprises. It stops drawing when nothing moves.
+// - The canvas only draws the scene's feeling (js/stage/emotion.js) and surprises, below the page text.
+//   It stops drawing when nothing moves.
 // - On the canvas the world is BOTTOM units high and fills the stage; Father Brown stands at x = 300, y = GROUND.
 //
-// Uses: AR.WORLD, AR.TURN_MS, AR.panFor, AR.paletteFor, AR.layers, AR.particles, AR.surpriseArt, the global `brush`.
+// Uses: AR.WORLD, AR.TURN_MS, AR.panFor, AR.paletteFor, AR.layers, AR.emotion, AR.surpriseArt, the global `brush`.
 // Adds: window.Stage = { walk, standAt, setScene, prepare, isLoaded, setWaiting, setAmbient, surprise, setBedtime,
 //   slow, fit, current, state, walkLog, walkCount (the last four are for tests) }.
 window.AR = window.AR || {};
-{
+(() => {
   const { W: WORLD_W, BOTTOM, STEP, PAN_MAX } = AR.WORLD;
   const NEAR_PX = 110;   // how far the near strip moves on one page turn
   const STEPS = ["walk-1", "walk-2", "walk-3", "walk-2"];   // left foot, passing, right foot, passing
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const stageEl = document.getElementById("stage");
 
-  const view = { scale: 1, top: 0, left: 0, offset: 0, pan: 0, textBottom: 0 };  // scale: pixels per world unit; top / left: world y / x at the top / left of the screen; offset: how far the world has scrolled; pan: how far the backdrop has moved (0..PAN_MAX); textBottom: world y of the page text's bottom edge
+  const view = { scale: 1, top: 0, left: 0, offset: 0, pan: 0, textBottom: 0 };  // scale: pixels per world unit; top / left: world y / x at the top / left of the screen; offset: how far the world has scrolled; pan: how far the backdrop has moved (0..PAN_MAX); textBottom: world y of the bottom of the last text line
   let facing = 1;
   let walking = false;
   let walkFrom = 0, walkTo = 0, walkStart = 0, walkMs = 0, walkDone = null, walkTimer = 0;
@@ -30,34 +31,60 @@ window.AR = window.AR || {};
   let scene = null;     // the scene on screen
   let pending = null;   // the scene we are waiting for
   let ambientOn = true;
-  let slow = 1;         // bedtime: 1.6, so walks, fades and birds take longer
+  let slow = 1;         // bedtime: 1.6, so walks, fades and feelings take longer
   let waitTimer = null; // runs while the waiting screen shows
-  let nextBird = 0, nextLeaf = 0;
+  let feelStart = 0;    // when the scene's feeling first started
   let surprise = null;  // F6: the one small surprise alive now, { kind, born, life }
 
   // ---------- the canvas ----------
   let p = null;         // the p5 sketch, once its canvas exists
 
-  const busy = () => AR.particles.count() > 0 || surprise !== null;
+  // The scene's feeling now: { t: 0..1, running }, or null when there is none. One that plays only once stays at t = 1.
+  function feeling(now) {
+    if (!p || !scene || !ambientOn || reduceMotion || stageEl.classList.contains("waiting")) return null;
+    if (document.body.dataset.view !== "read") return null;
+    const { on, rest, once } = AR.emotion.PLAN[scene];
+    const past = (now - feelStart) / slow;
+    const at = once ? past : past % (on + rest);
+    if (at >= on && !once) return null;
+    return { t: Math.min(1, at / on), running: at < on };
+  }
+
   function wake() { if (p && !p.isLooping()) p.loop(); }
 
   function measureWorld() {
     view.scale = p.height / BOTTOM;
     view.left = (WORLD_W - p.width / view.scale) / 2;
-    const box = document.getElementById("pageBox").getBoundingClientRect();   // F6: surprises are drawn below the text
-    view.textBottom = (box.bottom - stageEl.getBoundingClientRect().top) / view.scale;
+    measureText();
   }
+
+  // The bottom of the last text line. offsetTop, because getBoundingClientRect would see the page in mid-flip.
+  function measureText() {
+    let low = 0;
+    document.querySelectorAll("#page p, #page h1, #page button, #lastTime").forEach((el) => {
+      if (!el.offsetHeight) return;
+      let y = el.offsetHeight;
+      for (let up = el; up && up !== stageEl.parentElement; up = up.offsetParent) y += up.offsetTop;
+      low = Math.max(low, y);
+    });
+    view.textBottom = low / view.scale;
+  }
+
+  // A page shows its text once per turn: measure it then, and draw a frame that keeps clear of it.
+  new MutationObserver(() => { if (p) { measureText(); wake(); } }).observe(document.getElementById("page"), { childList: true });
 
   function draw() {
     p.clear();
-    if (!scene || !busy()) { p.noLoop(); return; }
     const now = performance.now();
+    const feel = feeling(now);
+    if (!surprise && !(feel && feel.running)) p.noLoop();   // this is the last frame until something moves again
+    if (!feel && !surprise) return;
     const pal = AR.paletteFor(scene);
     p.push();
     p.translate(-p.width / 2, -p.height / 2);
     p.scale(view.scale);
     p.translate(-view.left, -view.top);
-    if (ambientOn && !reduceMotion) AR.particles.draw(p, pal, now, slow);
+    if (feel) AR.emotion.draw(p, pal, scene, feel.t, view);
     if (surprise) {
       const t = (now - surprise.born) / surprise.life;
       if (t >= 1) surprise = null; else AR.surpriseArt.draw(p, pal, surprise.kind, t, view);
@@ -68,6 +95,12 @@ window.AR = window.AR || {};
   p5.disableFriendlyErrors = true; // no debug messages (they also try to download translations)
   new p5((sketch) => {
     brush.instance(sketch);
+    // p5.brush mixes its paint with white paper, which leaves white specks round every stroke on a see-through canvas.
+    // So its shaders lay down the plain colour here, as see-through as the stroke is.
+    const makeShader = sketch.createShader;
+    sketch.createShader = (vert, frag) => makeShader.call(sketch, vert, frag
+      .replace("if(maskAlpha==0.0){outColor=source;return;}", "if(maskAlpha==0.0)discard;")
+      .replace("vec3 bgColor=", "outColor=vec4(u_color*mixIntensity,mixIntensity);return;vec3 bgColor="));
     sketch.setup = () => {
       const r = stageEl.getBoundingClientRect();
       sketch.createCanvas(Math.max(10, r.width), Math.max(10, r.height), sketch.WEBGL).parent(stageEl);
@@ -80,15 +113,11 @@ window.AR = window.AR || {};
     sketch.draw = draw;
   });
 
-  // Every second: start a bird or leaf now and then (this wakes the canvas).
-  const birdScenes = ["seafront", "wind", "twilight", "release"];
-  const leafEvery = { wind: 900, twilight: 2600, room: 4200, dark: 3200 };
+  // Wake the canvas when the scene's feeling comes back after its rest.
   setInterval(() => {
-    if (!p || !ambientOn || reduceMotion || document.hidden) return;
-    const now = performance.now();
-    if (birdScenes.includes(scene) && now > nextBird) { AR.particles.spawn("bird", now, view); nextBird = now + (16000 + Math.random() * 14000) * slow * slow; wake(); }
-    if (leafEvery[scene] && now > nextLeaf) { AR.particles.spawn("leaf", now, view); nextLeaf = now + leafEvery[scene] * (0.6 + Math.random() * 0.8) * slow * slow; wake(); }
-  }, 1000);
+    const feel = document.hidden ? null : feeling(performance.now());
+    if (feel && feel.running) wake();
+  }, 500);
 
   // ---------- scenes ----------
   const shownPan = () => heldPan === null ? view.pan : heldPan;
@@ -100,7 +129,8 @@ window.AR = window.AR || {};
     const ms = AR.TURN_MS * slow;
     fadeEnd = scene && !reduceMotion ? performance.now() + ms : 0;
     scene = id;
-    if (id === "release") AR.particles.clear();
+    feelStart = performance.now();
+    wake();
     surprise = null;   // F6: a surprise never carries over into the next scene
     AR.layers.show(id, ms);
     place();
@@ -171,9 +201,11 @@ window.AR = window.AR || {};
     },
     slow() { return slow; },
     // platePan: the pan of the backdrop on screen; fadePan: the pan of the old backdrop while it fades (null when none);
-    // holding: the old scene is held on screen while the new one's images load
+    // holding: the old scene is held on screen while the new one's images load;
+    // emotion: the scene whose feeling runs now, or null; looping: the canvas is drawing
     state() {
-      return { offset: view.offset, pan: view.pan, walking, slow,
+      const feel = feeling(performance.now());
+      return { emotion: feel && feel.running ? scene : null, looping: !!p && p.isLooping(), offset: view.offset, pan: view.pan, walking, slow,
         platePan: shownPan(), fadePan: performance.now() < fadeEnd ? fadePan : null, holding: pending !== null };
     },
     walkCount: 0,   // for tests: how many walks were started (walkLog keeps only the last 50)
@@ -199,24 +231,28 @@ window.AR = window.AR || {};
       AR.layers.pose(STEPS[0], 1);
       waitTimer = setInterval(() => AR.layers.pose(STEPS[++n % STEPS.length], 1), (AR.TURN_MS * slow) / STEPS.length);
     },
-    setAmbient(on) { ambientOn = on; if (!on) { AR.particles.clear(); surprise = null; } wake(); },
+    setAmbient(on) { ambientOn = on; if (!on) surprise = null; wake(); },
     // F6: start one small surprise (fox, lamp, flock, star, moth, wisp). false if it would not show: ambient off, reduced motion, busy, or no lamp here.
     surprise(kind) {
       if (!p || !ambientOn || reduceMotion || stageEl.classList.contains("waiting") || surprise || !AR.surpriseArt.LIFE[kind]) return false;
       if (kind === "lamp" && AR.paletteFor(pending || scene).lampOp <= 0.05) return false;
-      measureWorld();   // the text may have changed size since the last frame
       surprise = { kind, born: performance.now(), life: AR.surpriseArt.LIFE[kind] * slow };
       wake();
       return true;
     },
-    // Bedtime: slower walks and fades, and birds and leaves come about 2.5 times less often.
-    setBedtime(on) { slow = on ? 1.6 : 1; },
+    // Bedtime: slower walks, fades and feelings. A feeling goes on from where it is.
+    setBedtime(on) {
+      const was = slow, now = performance.now();
+      slow = on ? 1.6 : 1;
+      feelStart = now - (now - feelStart) * slow / was;
+    },
     // Make the canvas fit the stage again (the images follow the stage by themselves).
     fit() {
       const r = stageEl.getBoundingClientRect();
       if (!p || !r.width || !r.height) return;
       if (Math.round(r.width) !== p.width || Math.round(r.height) !== p.height) p.resizeCanvas(r.width, r.height);
       measureWorld();
+      wake();   // a resized canvas is empty
     },
   };
-}
+})();
