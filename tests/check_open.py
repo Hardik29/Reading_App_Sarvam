@@ -1,4 +1,4 @@
-"""Opening the book is fast: the first page shows within 8 s, the rest loads in the background."""
+"""Opening the book is fast: the first page shows within 3 s with no long freeze, the rest loads in the background."""
 import io
 import time
 
@@ -6,13 +6,19 @@ from PIL import Image
 
 from check import PAGE, watch
 
-OPEN_LIMIT_MS = 8000
+OPEN_LIMIT_MS = 3000
+TASK_LIMIT_MS = 300    # the longest the page may freeze while the book opens, also with no GPU
+CLOSE_LIMIT_MS = 500   # the waiting screen is gone this soon after the first scene has loaded
+LONG_TASKS = """window.__long = [];
+  new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__long.push(Math.round(e.duration)); })
+    .observe({ type: 'longtask', buffered: true });"""
 
 
 def run(browser):
     problems = []
     ctx = browser.new_context(viewport={"width": 390, "height": 844})
     page = ctx.new_page()
+    page.add_init_script(LONG_TASKS)
     watch(page, problems)
     t0 = time.time()
     page.goto(PAGE)
@@ -21,6 +27,13 @@ def run(browser):
     print(f"[open] first page after {ms} ms")
     if ms > OPEN_LIMIT_MS:
         problems.append(f"book opened after {ms} ms, limit {OPEN_LIMIT_MS}")
+
+    page.wait_for_function("Stage.state().emotion", timeout=10000)
+    page.wait_for_timeout(1000)   # the first strokes (and p5.brush's start-up) belong to the opening
+    longest = max(page.evaluate("window.__long"), default=0)
+    print(f"[open] longest task {longest} ms")
+    if longest >= TASK_LIMIT_MS:
+        problems.append(f"opening froze the page for {longest} ms, limit {TASK_LIMIT_MS}")
 
     line = page.evaluate("document.getElementById('loadLine').textContent").replace(" …", "").strip()
     want = page.evaluate("""(() => {
@@ -41,7 +54,7 @@ def run(browser):
         problems.append(f"stage shows {shown!r}, page wants {wanted!r}")
 
     ctx.close()
-    return [f"[open] {p}" for p in problems] + run_waiting(browser)
+    return [f"[open] {p}" for p in problems] + run_waiting(browser) + run_late_images(browser)
 
 
 def hero_drawn(page, width, height):
@@ -71,4 +84,46 @@ def run_waiting(browser):
         for route in held:
             route.abort()
         ctx.close()
+    return [f"[open] {p}" for p in problems]
+
+
+def run_late_images(browser):
+    """The first scene's images come 2 s late: its colours and a walking Father Brown fill the wait, then it closes at once."""
+    problems = []
+    held = []
+    ctx = browser.new_context(viewport={"width": 390, "height": 844})
+    page = ctx.new_page()
+    watch(page, problems)
+    page.route("**/img/seafront*.webp", lambda route: held.append(route))
+    page.goto(PAGE)
+    page.wait_for_selector("#loading", state="visible", timeout=10000)
+    poses = set()
+    for _ in range(40):
+        poses.add(page.evaluate("document.querySelector('#brown img.on').dataset.pose"))
+        page.wait_for_timeout(50)
+    if not page.is_visible("#loading"):
+        problems.append("late images: the waiting screen closed before the first scene had loaded")
+    if not {"walk-1", "walk-2", "walk-3"} <= poses:
+        problems.append(f"late images: Father Brown does not walk, poses seen {sorted(poses)}")
+    if not page.is_visible("#scenes [data-scene=seafront]"):
+        problems.append("late images: the waiting screen does not show the first scene")
+    if page.locator("#loading .meter, #loadPct").count():
+        problems.append("the waiting screen still has a percentage or a meter")
+    if page.evaluate("Stage.state().emotion !== null || Stage.state().looping"):
+        problems.append("late images: the p5.brush canvas draws behind the waiting screen")
+    for route in held:
+        route.continue_()
+    ms = page.evaluate("""(async () => {
+      await AR.layers.load('seafront');
+      const t0 = performance.now();
+      while (!document.getElementById('loading').hidden && performance.now() - t0 < 3000) await new Promise(requestAnimationFrame);
+      return Math.round(performance.now() - t0);
+    })()""")
+    print(f"[open] waiting screen gone {ms} ms after the first scene")
+    if ms > CLOSE_LIMIT_MS:
+        problems.append(f"the waiting screen closed {ms} ms after the first scene had loaded, limit {CLOSE_LIMIT_MS}")
+    page.wait_for_timeout(300)
+    if page.evaluate("Stage.current()") != "seafront" or not page.is_visible("#page"):
+        problems.append("late images: the book did not open on the sea-front")
+    ctx.close()
     return [f"[open] {p}" for p in problems]

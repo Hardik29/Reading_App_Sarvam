@@ -1,5 +1,5 @@
 // Views: the library, the preparing screen, and opening the reader at the saved place.
-// Uses: AR.settings, AR.streak, AR.story, AR.totalWords, AR.sceneNames, AR.paginate, AR.goTo, AR.reader, AR.$, Stage.*.
+// Uses: AR.settings, AR.streak, AR.story, AR.totalWords, AR.sceneNames, AR.paginate, AR.goTo, AR.reader, AR.root, AR.$, Stage.*.
 // Adds: AR.showView(name), AR.openReader().
 window.AR = window.AR || {};
 (() => {
@@ -100,10 +100,12 @@ window.AR = window.AR || {};
     // load only the first scene behind the waiting screen, then the rest while the reader reads
     $("loadLine").textContent = startLine(pages[target]);
     loading.hidden = false;
-    window.Stage.setWaiting(true);
+    AR.root.dataset.scene = first;
+    window.Stage.standAt(target);
+    window.Stage.setWaiting(true, first);
     window.Stage.prepare(first, () => {
-      window.Stage.setWaiting(false);
       loading.hidden = true;
+      window.Stage.setWaiting(false);
       AR.goTo(target, false);
       loadRest();
     });

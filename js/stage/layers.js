@@ -35,7 +35,7 @@ window.AR = window.AR || {};
     return img;
   });
 
-  const layers = {};   // scene id -> { el, back, near, nearRatio }; back and near exist only once loaded
+  const layers = {};   // scene id -> { el, back, near, nearRatio }; back exists once load() is called, near once loaded
   const loads = {};    // scene id -> the promise from load()
   const loaded = {};   // scene id -> true once load() has finished (well or badly)
   let onStage = [];    // the scenes now on the stage, bottom first
@@ -43,6 +43,7 @@ window.AR = window.AR || {};
   let panShare = 0, offset = 0;
   let frame = null;    // where the current backdrop lies on the stage, in px: { left, top, w, h }; null without an image
   let fadeTimer = null;
+  let stageW = 0, stageH = 0;   // the stage's size in px (0 while it is hidden)
 
   function layerFor(id) {
     if (!layers[id]) {
@@ -54,27 +55,35 @@ window.AR = window.AR || {};
     return layers[id];
   }
 
-  function fetchImage(name) {
+  function newImage(name) {
     const img = new Image();
     img.src = `img/${name}.webp`;
-    return img.decode().then(() => img);   // fails when the file is missing
+    return img;
   }
 
-  // Get a scene's images ready. Never fails: gives false when they are missing or too slow.
+  // Get a scene's images ready. The backdrop goes in at once, so the waiting screen shows it as it comes in.
+  // Never fails: gives false when they are missing or too slow.
   function load(id) {
     if (!loads[id]) {
-      const images = Promise.all([fetchImage(id), fetchImage(NEAR[id] || id + "-near")]);
-      const tooLong = new Promise((_, fail) => setTimeout(fail, LOAD_MS));
-      loads[id] = Promise.race([images, tooLong]).then(([back, near]) => {
-        const layer = layerFor(id);
-        layer.back = back;
-        back.className = "back";
-        layer.el.appendChild(back);
+      const layer = layerFor(id);
+      const back = layer.back = newImage(id), near = newImage(NEAR[id] || id + "-near");
+      back.alt = "";
+      back.className = "back";
+      layer.el.appendChild(back);
+      place(panShare, offset);
+      let timer;
+      const tooLong = new Promise((_, fail) => { timer = setTimeout(fail, LOAD_MS); });
+      const images = Promise.all([back.decode(), near.decode()]);   // fails when a file is missing
+      loads[id] = Promise.race([images, tooLong]).then(() => {
         layer.near = add(layer.el, "div", "near");
         layer.near.style.backgroundImage = `url("${near.src}")`;
         layer.nearRatio = near.naturalWidth / near.naturalHeight;
         return true;
-      }).catch(() => false).then((ok) => { loaded[id] = true; place(panShare, offset); return ok; });
+      }).catch(() => {
+        back.remove();
+        layer.back = null;
+        return false;
+      }).then((ok) => { clearTimeout(timer); loaded[id] = true; place(panShare, offset); return ok; });
     }
     return loads[id];
   }
@@ -111,8 +120,8 @@ window.AR = window.AR || {};
     offset = offsetPx;
     frame = null;
     const layer = layers[current];
-    if (!layer || !layer.back) return;
-    const w = stageEl.clientWidth, h = stageEl.clientHeight;
+    if (!layer || !layer.back || !stageW) return;
+    const w = stageW, h = stageH;
     const room = ROOMS.includes(current);
     const backH = Math.max(h * (room ? ROOM_SIZE : 1), (w * 9) / 16), backW = (backH * 16) / 9;
     layer.back.style.width = backW + "px";
@@ -121,6 +130,7 @@ window.AR = window.AR || {};
     layer.back.style.bottom = bottom + "px";
     layer.back.style.transform = `translateX(${left}px)`;
     frame = { left, top: h - bottom - backH, w: backW, h: backH };
+    if (!layer.near) return;
     const nearH = h * (room ? ROOM_NEAR : NEAR_SHARE);
     layer.near.style.height = nearH + "px";
     const tile = nearH * layer.nearRatio;   // the strip repeats, so it only ever moves by part of one tile
@@ -139,7 +149,11 @@ window.AR = window.AR || {};
     brownEl.classList.toggle("back", facing < 0);
   }
 
-  new ResizeObserver(() => place(panShare, offset)).observe(stageEl);
+  new ResizeObserver(() => {
+    stageW = stageEl.clientWidth;
+    stageH = stageEl.clientHeight;
+    place(panShare, offset);
+  }).observe(stageEl);
 
   AR.layers = { load, isLoaded: (id) => !!loaded[id], show, place, pose, point };
 })();

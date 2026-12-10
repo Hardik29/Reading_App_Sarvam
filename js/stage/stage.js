@@ -14,6 +14,7 @@ window.AR = window.AR || {};
 (() => {
   const { W: WORLD_W, BOTTOM, STEP, PAN_MAX } = AR.WORLD;
   const NEAR_PX = 110;   // how far the near strip moves on one page turn
+  const WAIT_STEP_MS = 160;   // how long each pose lasts while he walks in place on the waiting screen
   const STEPS = ["walk-1", "walk-2", "walk-3", "walk-2"];   // left foot, passing, right foot, passing
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const stageEl = document.getElementById("stage");
@@ -32,7 +33,8 @@ window.AR = window.AR || {};
   let pending = null;   // the scene we are waiting for
   let ambientOn = true;
   let slow = 1;         // bedtime: 1.6, so walks, fades and feelings take longer
-  let waitTimer = null; // runs while the waiting screen shows
+  let waiting = false;  // the waiting screen shows
+  let waitTimer = null; // his steps on the waiting screen
   let feelStart = 0;    // when the scene's feeling first started
   let surprise = null;  // F6: the one small surprise alive now, { kind, born, life }
 
@@ -41,7 +43,7 @@ window.AR = window.AR || {};
 
   // The scene's feeling now: { t: 0..1, running }, or null when there is none. One that plays only once stays at t = 1.
   function feeling(now) {
-    if (!p || !scene || !ambientOn || reduceMotion || stageEl.classList.contains("waiting")) return null;
+    if (!p || !scene || !ambientOn || reduceMotion || waiting) return null;
     if (document.body.dataset.view !== "read") return null;
     const { on, rest, once } = AR.emotion.PLAN[scene];
     const past = (now - feelStart) / slow;
@@ -95,7 +97,8 @@ window.AR = window.AR || {};
   }
 
   p5.disableFriendlyErrors = true; // no debug messages (they also try to download translations)
-  new p5((sketch) => {
+  // Started after the first paint: p5 loads fonts as it starts, which freezes a cold browser for half a second.
+  const startCanvas = () => new p5((sketch) => {
     brush.instance(sketch);
     // p5.brush mixes its paint with white paper, which leaves white specks round every stroke on a see-through canvas.
     // So its shaders lay down the plain colour here, as see-through as the stroke is.
@@ -120,6 +123,7 @@ window.AR = window.AR || {};
     };
     sketch.draw = draw;
   });
+  requestAnimationFrame(() => setTimeout(startCanvas));
 
   // Wake the canvas when the scene's feeling comes back after its rest.
   setInterval(() => {
@@ -229,20 +233,23 @@ window.AR = window.AR || {};
     prepare(id, done) { AR.layers.load(id).then(done); },
     isLoaded(ids) { return ids.every(AR.layers.isLoaded); },
     current() { return scene; },
-    // The waiting screen: no scene, Father Brown walks in place.
-    setWaiting(on) {
-      stageEl.classList.toggle("waiting", on);
+    // The waiting screen: scene id shows as far as it has loaded, and Father Brown walks in place.
+    // The canvas draws nothing until the wait is over; the scene's feeling starts then.
+    setWaiting(on, id) {
+      waiting = on;
       clearInterval(waitTimer);
       AR.layers.pose("stand", 1);
+      if (on) showScene(id);
+      else { feelStart = performance.now(); wake(); }
       if (!on || reduceMotion) return;
       let n = 0;
       AR.layers.pose(STEPS[0], 1);
-      waitTimer = setInterval(() => AR.layers.pose(STEPS[++n % STEPS.length], 1), (AR.TURN_MS * slow) / STEPS.length);
+      waitTimer = setInterval(() => AR.layers.pose(STEPS[++n % STEPS.length], 1), WAIT_STEP_MS * slow);
     },
     setAmbient(on) { ambientOn = on; if (!on) surprise = null; wake(); },
     // F6: start one small surprise (fox, lamp, flock, star, moth, wisp). false if it would not show: ambient off, reduced motion, busy, or no lamp here.
     surprise(kind) {
-      if (!p || !ambientOn || reduceMotion || stageEl.classList.contains("waiting") || surprise || !AR.surpriseArt.LIFE[kind]) return false;
+      if (!p || !ambientOn || reduceMotion || waiting || surprise || !AR.surpriseArt.LIFE[kind]) return false;
       if (kind === "lamp" && AR.paletteFor(pending || scene).lampOp <= 0.05) return false;
       surprise = { kind, born: performance.now(), life: AR.surpriseArt.LIFE[kind] * slow };
       wake();
