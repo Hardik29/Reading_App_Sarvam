@@ -8,7 +8,11 @@ window.AR = window.AR || {};
   const NEAR = { idea: "dark-near", release: "room-near" };   // these two share a strip with another scene
   const POSES = ["stand", "walk-1", "walk-2", "walk-3"];
   const LOAD_MS = 8000;       // give up on a scene's images after this long
-  const NEAR_SHARE = 0.13;    // the strip's height as a share of the stage (same as .near in css/reader.css)
+  const NEAR_SHARE = 0.13;    // the strip's height as a share of the stage
+  const ROOMS = ["room", "dark", "idea", "release"];   // indoor scenes: drawn smaller, so the furniture fits Father Brown
+  const ROOM_SIZE = 0.46;     // a room's height as a share of the stage
+  const ROOM_NEAR = 0.09;     // ... and its floor strip's
+  const ROOM_RISE = 0.05;     // ... and how far the room stands above the stage's foot; the strip covers the gap
   const stageEl = document.getElementById("stage");
 
   function add(parent, tag, className) {
@@ -106,11 +110,15 @@ window.AR = window.AR || {};
     const layer = layers[current];
     if (!layer || !layer.back) return;
     const w = stageEl.clientWidth, h = stageEl.clientHeight;
-    const backH = Math.max(h, (w * 9) / 16), backW = (backH * 16) / 9;
+    const room = ROOMS.includes(current);
+    const backH = Math.max(h * (room ? ROOM_SIZE : 1), (w * 9) / 16), backW = (backH * 16) / 9;
     layer.back.style.width = backW + "px";
     layer.back.style.height = backH + "px";
+    layer.back.style.bottom = room ? h * ROOM_RISE + "px" : "0";
     layer.back.style.transform = `translateX(${-(backW - w) * panShare}px)`;
-    const tile = h * NEAR_SHARE * layer.nearRatio;   // the strip repeats, so it only ever moves by part of one tile
+    const nearH = h * (room ? ROOM_NEAR : NEAR_SHARE);
+    layer.near.style.height = nearH + "px";
+    const tile = nearH * layer.nearRatio;   // the strip repeats, so it only ever moves by part of one tile
     layer.near.style.width = w + tile + "px";
     layer.near.style.transform = `translateX(${-(offset % tile)}px)`;
   }

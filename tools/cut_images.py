@@ -2,17 +2,25 @@
 
     python tools/cut_images.py
 
-- seafront.png: made smaller, kept whole.
-- seafront-near.png: magenta cut out, then joined to its mirror image so it can repeat sideways without a seam.
+- BACKDROPS: torn paper edges off, made smaller.
+- STRIPS (*-near.png): magenta cut out, then joined to its mirror image (not wind-near) so it can repeat sideways without a seam.
 - brown-*.png: magenta cut out, all the same height, hats lined up, feet on one line.
 """
 import pathlib
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC, OUT = ROOT / "design" / "flow", ROOT / "img"
+BACKDROPS = ["seafront", "memory", "wind", "twilight", "room", "dark", "idea", "release"]
+# this sky is painted over in the scene's sky-top colour, so the text stays readable
+CALM = {"twilight": "#f2956a"}
+# name: (darkest and lightest colour or None, share cut off each side; the floors keep their middle, where the boards run straight and the rug is whole)
+STRIPS = {
+    "seafront-near": (None, .03), "wind-near": (None, .03), "memory-near": (("#5d6d65", "#c3ccc5"), .03),
+    "twilight-near": (("#0d0a14", "#2e2440"), .03), "room-near": (None, .39), "dark-near": (None, .39),
+}
 BROWNS = ["brown-stand", "brown-walk-1", "brown-walk-2", "brown-walk-3", "brown-walk-4"]
 BROWN_H = 640
 SOLID, CLEAR = 30, 130   # how magenta a pixel is: below SOLID it stays, above CLEAR it goes
@@ -33,6 +41,28 @@ def cut(name):
     return img.crop((int(xs[0]), int(ys[0]), int(xs[-1]) + 1, int(ys[-1]) + 1))
 
 
+def shade(img, tint):
+    """The picture in shades between two colours."""
+    if not tint:
+        return img
+    alpha = img.getchannel("A")
+    img = ImageOps.colorize(img.convert("L"), *tint)
+    img.putalpha(alpha)
+    return img
+
+
+def backdrop(name):
+    """The whole picture without its torn paper edges, its upper wall calmed if the scene needs it."""
+    img = Image.open(SRC / f"{name}.png").convert("RGB")
+    w, h = img.size
+    img = img.crop((round(w * .03), round(h * .03), round(w * .97), round(h * .97))).resize((1920, 1080), Image.LANCZOS)
+    if name in CALM:
+        part = np.clip((.56 - np.linspace(0, 1, 1080)) / .12, 0, 1) * .75 * 255   # full to 44 % down, gone at 56 %
+        mask = Image.fromarray(np.tile(part[:, None], (1, 1920)).astype("uint8"))
+        img.paste(Image.new("RGB", img.size, CALM[name]), (0, 0), mask)
+    return img
+
+
 def save(img, name, quality):
     path = OUT / f"{name}.webp"
     img.save(path, quality=quality, method=6)
@@ -40,16 +70,23 @@ def save(img, name, quality):
 
 
 OUT.mkdir(exist_ok=True)
-save(Image.open(SRC / "seafront.png").convert("RGB").resize((1920, 1080), Image.LANCZOS), "seafront", 80)
+for name in BACKDROPS:
+    save(backdrop(name), name, 80)
 
-strip = cut("seafront-near")
-side, foot = round(strip.width * .03), round(strip.height * .06)   # the paint is torn at the picture's edges
-strip = strip.crop((side, 0, strip.width - side, strip.height - foot))
-strip = strip.resize((1600, round(strip.height * 1600 / strip.width)), Image.LANCZOS)
-wide = Image.new("RGBA", (strip.width * 2, strip.height))
-wide.paste(strip, (0, 0))
-wide.paste(strip.transpose(Image.FLIP_LEFT_RIGHT), (strip.width, 0))
-save(wide, "seafront-near", 80)
+for name, (tint, trim) in STRIPS.items():
+    strip = cut(name)
+    side, foot = round(strip.width * trim), round(strip.height * .06)   # the paint is torn at the picture's edges
+    strip = strip.crop((side, 0, strip.width - side, strip.height - foot))
+    if name == "wind-near":   # all its grass must lean one way, so no mirror: cut from the first post to the last, under a thinner path
+        strip = strip.crop((0, 0, round(strip.width * .962), round(strip.height * .8)))
+    strip = strip.resize((1600, round(strip.height * 1600 / strip.width)), Image.LANCZOS)
+    strip = shade(strip, tint)
+    if name != "wind-near":
+        wide = Image.new("RGBA", (strip.width * 2, strip.height))
+        wide.paste(strip, (0, 0))
+        wide.paste(strip.transpose(Image.FLIP_LEFT_RIGHT), (strip.width, 0))
+        strip = wide
+    save(strip, name, 80)
 
 men = []
 for name in BROWNS:

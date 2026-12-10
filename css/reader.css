@@ -10,6 +10,8 @@ body.classic #read { --action-h: 64px; --page-ink: var(--ink); }
 [data-scene=twilight] { --star-op: .25; --page-muted: #5e2c26; }
 [data-scene=dark] { --star-op: .9; --page-ink: #eef0f5; --page-muted: #b9c2d6; }
 [data-scene=idea] { --star-op: .7; --page-ink: #eef0f5; --page-muted: #b9c2d6; }
+/* bedtime dims these two bright skies, so their text goes black to stay readable */
+:root[data-bedtime=on]:not([data-theme=dark]):is([data-scene=twilight], [data-scene=release]) { --page-ink: #000; }
 :root[data-theme=dark] #stage { filter: brightness(.42); }
 :root[data-theme=dark] { --page-ink: var(--ink); --page-muted: var(--muted); }
 
@@ -69,7 +71,7 @@ body.classic #read { --action-h: 64px; --page-ink: var(--ink); }
 .scene-layer .back, .scene-layer .near { position: absolute; left: 0; bottom: 0; }   /* sized and moved by js/stage/layers.js */
 .scene-layer .back { max-width: none; object-fit: cover; object-position: bottom;
   -webkit-mask-image: linear-gradient(transparent, #000 45%); mask-image: linear-gradient(transparent, #000 45%); }
-.scene-layer .near { height: 13%; background: repeat-x left bottom / auto 100%; }
+.scene-layer .near { background: repeat-x left bottom / auto 100%; }
 #brown { position: absolute; left: 50%; bottom: 4.5%; height: 21%; }
 #brown img { position: absolute; bottom: 0; height: 100%; max-width: none; transform: translateX(-50%); opacity: 0; }
 #brown img.on { opacity: 1; }

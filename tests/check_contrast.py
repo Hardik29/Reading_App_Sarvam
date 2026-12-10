@@ -1,6 +1,6 @@
 """I-002: page text stays readable on the phone, with the sky art under it.
 
-For seafront, room, dark and idea, in light, dark and bedtime looks: take the page with its text hidden, read the
+For every scene, in light, dark and bedtime looks: take the page with its text hidden, read the
 pixels behind every text line, and compare with the text colour (WCAG contrast). The text colour is the line's
 most extreme pixel in a second shot with the text shown, so the bedtime filter counts too. The worst 5 % of
 background pixels of a line is what must read at 4.5 or more. Baseline numbers are printed.
@@ -13,7 +13,7 @@ from PIL import Image
 from check import PAGE, watch
 from check_sync import set_bedtime
 
-SCENES = ["seafront", "room", "dark", "idea"]
+SCENES = ["seafront", "memory", "wind", "twilight", "room", "dark", "idea", "release"]
 LOOKS = ["light", "dark", "bedtime"]
 MIN_CONTRAST = 4.5
 LINES = """(() => {
