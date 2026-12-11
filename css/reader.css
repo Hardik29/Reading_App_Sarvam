@@ -79,6 +79,14 @@ body.classic #read { --action-h: 64px; --page-ink: var(--ink); }
 #stage canvas { position: absolute; inset: 0; display: block; }
 body.classic #stage { visibility: hidden; }
 
+/* A phone on its side (under 500 px high): a small action strip, the whole height for text, and no picture,
+   so no text sits on it. Only the sky colours stay. js/reader/pagination.js and js/stage/stage.js read the same query. */
+@media (max-height: 499px) {
+  #read { --action-h: 64px; }
+  #scenes, #brown, #stage canvas { visibility: hidden; }   /* hidden, not removed: they keep their size, so turning back shows the picture at once */
+  .nav { color: var(--page-muted); text-shadow: none; }
+}
+
 /* waiting screen while the first scene loads */
 /* No background of its own: the stage behind it shows the scene and Father Brown.
    The page, header and slider stay hidden until the book opens. */

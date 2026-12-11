@@ -1,4 +1,4 @@
-"""Bugs B-003 (same title), B-004 (full hook teaser), B-005 (Aa menu off the text)."""
+"""Bugs B-003 (same title), B-004 (full hook teaser), B-005 (Aa menu off the text), B-008 (landscape phone)."""
 import re
 
 from check import PAGE, watch
@@ -58,4 +58,61 @@ def run(browser):
     if top >= 120:
         problems.append(f"B-005: laptop menu top {top}, want < 120")
     page.close()
+    problems += landscape(browser)
     return [f"[bugs] {p}" for p in problems]
+
+
+LINES_JS = """(() => { const out = [];
+  document.querySelectorAll('#page p').forEach((p) => { const r = document.createRange(); r.selectNodeContents(p);
+    for (const q of r.getClientRects()) out.push([q.top, q.bottom]); });
+  return out; })()"""
+
+
+def landscape(browser):
+    """B-008: a phone on its side (844x390) shows full lines of text, no picture, and the book still works after turning."""
+    problems = []
+    page, _ = open_reader(browser, 844, 390, problems)
+    first = page.evaluate("AR.reader.pages.map((pg, i) => pg.type === 'text' ? i : -1).filter((i) => i >= 0).slice(0, 10)")
+    print(f"[bugs] landscape 844x390: {page.evaluate('AR.reader.pages.length')} pages")
+    for i in first:
+        page.evaluate(f"AR.goTo({i}, false)")
+        page.wait_for_timeout(120)
+        lines = len({round(t) for t, b in page.evaluate(LINES_JS)})
+        over = page.evaluate("(() => { const e = document.getElementById('page'); return e.scrollHeight - e.clientHeight; })()")
+        if lines < 4 or over > 2:
+            problems.append(f"B-008: landscape page {i} has {lines} lines, overflow {over} px (want >= 4 lines, <= 2 px)")
+    # the F7 strip: whole inside the page box and not on the text
+    page.evaluate("AR.goTo(%d, false)" % first[3])
+    page.wait_for_timeout(300)
+    page.evaluate("AR.settings.word = 2000; AR.lastTime.show()")
+    page.wait_for_timeout(300)
+    if not page.evaluate("AR.lastTime.isShown()"):
+        problems.append("B-008: landscape Last time strip did not show")
+    else:
+        strip = page.evaluate("(() => { const r = document.getElementById('lastTime').getBoundingClientRect(), b = document.getElementById('pageBox').getBoundingClientRect(); return [r.top, r.bottom, b.top, b.bottom]; })()")
+        lines = page.evaluate(LINES_JS)
+        if strip[0] < strip[2] - 1 or strip[1] > strip[3] + 1:
+            problems.append(f"B-008: landscape Last time strip {strip[:2]} is cut by the page box {strip[2:]}")
+        if any(t < strip[1] and b > strip[0] for t, b in lines):
+            problems.append("B-008: landscape Last time strip is on top of the text")
+    page.evaluate("AR.lastTime.hide()")
+    # no picture, no strokes
+    pic = page.evaluate("[...document.querySelectorAll('#scenes, #brown, #stage canvas')].filter((e) => getComputedStyle(e).visibility !== 'hidden').length")
+    if pic or page.evaluate("Stage.state().emotion !== null"):
+        problems.append("B-008: landscape still shows the picture or a feeling")
+    # waiting screen text is readable and on the sky only
+    # turn to portrait and back
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.wait_for_timeout(700)
+    n_portrait = page.evaluate("AR.reader.pages.length")
+    if not page.evaluate("getComputedStyle(document.getElementById('scenes')).visibility === 'visible'"):
+        problems.append("B-008: after turning to portrait the picture is not back")
+    page.set_viewport_size({"width": 844, "height": 390})
+    page.wait_for_timeout(700)
+    n_land = page.evaluate("AR.reader.pages.length")
+    print(f"[bugs] portrait {n_portrait} pages, landscape {n_land} pages")
+    if n_land >= n_portrait * 2:
+        problems.append(f"B-008: landscape has {n_land} pages, portrait {n_portrait}")
+    page.screenshot(path="../.superpowers/sdd/2026-12-10-cycle-4-flow-images/shots/t5-landscape.png")
+    page.close()
+    return problems

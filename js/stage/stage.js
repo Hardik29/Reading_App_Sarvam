@@ -43,7 +43,7 @@ window.AR = window.AR || {};
 
   // The scene's feeling now: { t: 0..1, running }, or null when there is none. One that plays only once stays at t = 1.
   function feeling(now) {
-    if (!p || !scene || !ambientOn || reduceMotion || waiting) return null;
+    if (!p || !scene || !ambientOn || reduceMotion || waiting || shortScreen()) return null;
     if (document.body.dataset.view !== "read") return null;
     const { on, rest, once } = AR.emotion.PLAN[scene];
     const past = (now - feelStart) / slow;
@@ -51,6 +51,9 @@ window.AR = window.AR || {};
     if (at >= on && !once) return null;
     return { t: Math.min(1, at / on), running: at < on };
   }
+
+  // A phone on its side: the picture is hidden (css/reader.css), so there is no feeling or surprise either.
+  const shortScreen = () => matchMedia("(max-height: 499px)").matches;
 
   function wake() { if (p && !p.isLooping()) p.loop(); }
 
@@ -249,7 +252,7 @@ window.AR = window.AR || {};
     setAmbient(on) { ambientOn = on; if (!on) surprise = null; wake(); },
     // F6: start one small surprise (fox, lamp, flock, star, moth, wisp). false if it would not show: ambient off, reduced motion, busy, or no lamp here.
     surprise(kind) {
-      if (!p || !ambientOn || reduceMotion || waiting || surprise || !AR.surpriseArt.LIFE[kind]) return false;
+      if (!p || !ambientOn || reduceMotion || waiting || shortScreen() || surprise || !AR.surpriseArt.LIFE[kind]) return false;
       if (kind === "lamp" && AR.paletteFor(pending || scene).lampOp <= 0.05) return false;
       surprise = { kind, born: performance.now(), life: AR.surpriseArt.LIFE[kind] * slow };
       wake();

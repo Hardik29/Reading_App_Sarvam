@@ -7,7 +7,9 @@ window.AR = window.AR || {};
   const pageEl = AR.$("page"), measure = AR.$("measure");
 
   // A page holds only about half a screen of text, so it never feels like a wall.
+  // A short screen (a phone on its side) has no room for that: the page is filled, and the picture is hidden (css/reader.css).
   const PAGE_FILL = 0.55;
+  const fillNow = () => (matchMedia("(max-height: 499px)").matches ? 1 : PAGE_FILL);
 
   function pieceEl(piece) {
     const p = document.createElement("p");
@@ -36,7 +38,7 @@ window.AR = window.AR || {};
   function paginate() {
     const { words, scenes, story, totalWords } = AR;
     const pad = parseFloat(getComputedStyle(pageEl).paddingTop) + parseFloat(getComputedStyle(pageEl).paddingBottom);
-    measure.style.height = Math.round((pageEl.offsetHeight - pad) * PAGE_FILL + pad) + "px";
+    measure.style.height = Math.round((pageEl.offsetHeight - pad) * fillNow() + pad) + "px";
     measure.style.width = pageEl.offsetWidth + "px";
     measure.innerHTML = "";
     const pages = [{ type: "cover" }];
