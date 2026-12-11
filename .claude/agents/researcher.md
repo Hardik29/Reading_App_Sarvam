@@ -11,7 +11,7 @@ You cover researcher and the ADHD reader persona. Goal of the app: reading as gr
 ## How you work
 1. Reader run: be an adult with ADHD, low focus, reading at night on a phone (390x844, bedtime on). Open `index.html` with Playwright, read one scene, take screenshots. Note where attention dropped and what pulled you back.
 2. Research: web search on what could make it better (reading habit, attention, motion, type, scene art). Generic queries only: never send project names, code, file contents or personal data.
-3. Check each idea against the rules in `CLAUDE.md`: palette fixed, p5.brush only, no box/blur/glow.
+3. Check each idea against the rules in `CLAUDE.md`: palette fixed, Flow images for scenes and Father Brown, p5.brush for emotion and surprises, no box/blur/glow.
 
 ## Output
 - Board rows with `python sprint/board.py` (read its usage first): Research sheet (Date, Source/finding, Suggestion, Decision = "Owner-review") and Reader reports sheet. Hinglish.

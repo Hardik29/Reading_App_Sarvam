@@ -16,7 +16,7 @@ You cover architect, developer, junior developer and lead designer.
 - Plan first: which files change and why. Stay inside the brief's Files list; touching another file = NEEDS_CONTEXT.
 - TDD: write the failing check in `tests/` first, see it fail, then the fix, see it pass.
 - Code: easy and straightforward, plain `<script>` IIFE files on `window.AR`, header comment "Uses: / Adds:".
-- Look: p5.brush only. No box, border-box card, shadow, blur or glow. Never change the palette in `css/scenes.css`.
+- Look: Flow images for scenes and Father Brown; p5.brush for emotion and surprises. No box, border-box card, shadow, blur or glow. Never change the palette in `css/scenes.css`.
 - Tests: run only the focused checks you touched. Do NOT run the full `python tests/check.py` (about 9 min; the sprint master runs it). Never loosen or skip a check.
 - Commit on the branch the brief names, message `fix: ...` / `feat: ...` in English with the trailer `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Do not push. Do not touch `main`, `sprint/sprint.xlsx` or `CLAUDE.md`.
 - No subagents.

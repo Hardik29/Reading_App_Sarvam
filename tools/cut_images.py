@@ -21,7 +21,7 @@ STRIPS = {
     "seafront-near": (None, .03), "wind-near": (None, .03), "memory-near": (("#5d6d65", "#c3ccc5"), .03),
     "twilight-near": (("#0d0a14", "#2e2440"), .03), "room-near": (None, .39), "dark-near": (None, .39),
 }
-BROWNS = ["brown-stand", "brown-walk-1", "brown-walk-2", "brown-walk-3", "brown-walk-4"]
+BROWNS = ["brown-stand", "brown-walk-1", "brown-walk-2", "brown-walk-3"]
 BROWN_H = 640
 SOLID, CLEAR = 30, 130   # how magenta a pixel is: below SOLID it stays, above CLEAR it goes
 

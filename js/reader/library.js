@@ -81,18 +81,27 @@ window.AR = window.AR || {};
     reader.pages = AR.paginate();
     slider.max = reader.pages.length;
     const pages = reader.pages;
+    const saved = AR.settings.word;   // goTo saves the first word of the page, so put the saved word back: turning the screen again and again must not drift
     let target = 0;
-    if (AR.settings.word >= AR.totalWords) target = pages.length - 1;
-    else if (AR.settings.word >= 0) {
-      for (let k = 0; k < pages.length; k++) if (pages[k].type === "text" && pages[k].word <= AR.settings.word) target = k;
+    if (saved >= AR.totalWords) target = pages.length - 1;
+    else if (saved >= 0) {
+      for (let k = 0; k < pages.length; k++) if ((pages[k].type === "text" || pages[k].type === "hook") && pages[k].word <= saved) target = k;
     }
     reader.index = -1;
+    // The put-back hook goes first, so the page hooks (the "Last time" strip) already see the saved word.
+    const open = () => {
+      const putBack = () => { AR.settings.word = saved; AR.save(); };
+      AR.pageHooks.unshift(putBack);
+      AR.goTo(target, false);
+      AR.pageHooks.splice(AR.pageHooks.indexOf(putBack), 1);
+      putBack();   // also when goTo did nothing
+    };
 
     const first = pages[target].scene.scene;
     const loadRest = () => AR.sceneNames.forEach((s) => window.Stage.prepare(s));
-    if (!AR.settings.ambient) { AR.goTo(target, false); return; }
+    if (!AR.settings.ambient) { open(); return; }
     if (window.Stage.isLoaded([first])) {
-      AR.goTo(target, false);
+      open();
       loadRest();
       return;
     }
@@ -106,7 +115,7 @@ window.AR = window.AR || {};
     window.Stage.prepare(first, () => {
       loading.hidden = true;
       window.Stage.setWaiting(false);
-      AR.goTo(target, false);
+      open();
       loadRest();
     });
   }

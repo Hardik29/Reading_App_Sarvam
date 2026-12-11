@@ -43,6 +43,7 @@ def run(browser):
         if tb > bt:
             problems.append(f"B-004: hook page {i} teaser bottom {tb} overlaps button top {bt}")
 
+    n_portrait = page.evaluate("AR.reader.pages.length")
     page.evaluate(f"AR.goTo({hooks[0]} - 1, false)")
     page.wait_for_timeout(400)
     page.click("#fontBtn")
@@ -58,7 +59,7 @@ def run(browser):
     if top >= 120:
         problems.append(f"B-005: laptop menu top {top}, want < 120")
     page.close()
-    problems += landscape(browser)
+    problems += landscape(browser, n_portrait)
     return [f"[bugs] {p}" for p in problems]
 
 
@@ -68,7 +69,7 @@ LINES_JS = """(() => { const out = [];
   return out; })()"""
 
 
-def landscape(browser):
+def landscape(browser, portrait_pages):
     """B-008: a phone on its side (844x390) shows full lines of text, no picture, and the book still works after turning."""
     problems = []
     page, _ = open_reader(browser, 844, 390, problems)
@@ -81,27 +82,31 @@ def landscape(browser):
         over = page.evaluate("(() => { const e = document.getElementById('page'); return e.scrollHeight - e.clientHeight; })()")
         if lines < 4 or over > 2:
             problems.append(f"B-008: landscape page {i} has {lines} lines, overflow {over} px (want >= 4 lines, <= 2 px)")
-    # the F7 strip: whole inside the page box and not on the text
-    page.evaluate("AR.goTo(%d, false)" % first[3])
-    page.wait_for_timeout(300)
-    page.evaluate("AR.settings.word = 2000; AR.lastTime.show()")
-    page.wait_for_timeout(300)
-    if not page.evaluate("AR.lastTime.isShown()"):
-        problems.append("B-008: landscape Last time strip did not show")
-    else:
-        strip = page.evaluate("(() => { const r = document.getElementById('lastTime').getBoundingClientRect(), b = document.getElementById('pageBox').getBoundingClientRect(); return [r.top, r.bottom, b.top, b.bottom]; })()")
-        lines = page.evaluate(LINES_JS)
-        if strip[0] < strip[2] - 1 or strip[1] > strip[3] + 1:
-            problems.append(f"B-008: landscape Last time strip {strip[:2]} is cut by the page box {strip[2:]}")
-        if any(t < strip[1] and b > strip[0] for t, b in lines):
-            problems.append("B-008: landscape Last time strip is on top of the text")
-    page.evaluate("AR.lastTime.hide()")
+    # the F7 strip, on every one of these pages: whole inside the page box and not on the text (or not shown at all)
+    shown_on = 0
+    for i in first:
+        page.evaluate(f"AR.goTo({i}, false)")
+        page.wait_for_timeout(150)
+        page.evaluate("AR.settings.word = 2000; AR.lastTime.show()")
+        page.wait_for_timeout(300)
+        if page.evaluate("AR.lastTime.isShown()"):
+            shown_on += 1
+            strip = page.evaluate("(() => { const r = document.getElementById('lastTime').getBoundingClientRect(), b = document.getElementById('pageBox').getBoundingClientRect(); return [r.top, r.bottom, b.top, b.bottom]; })()")
+            text = page.evaluate(LINES_JS)
+            if strip[0] < strip[2] - 1 or strip[1] > strip[3] + 1:
+                problems.append(f"B-008: landscape page {i}: Last time strip {strip[:2]} is cut by the page box {strip[2:]}")
+            if any(t < strip[1] and b > strip[0] for t, b in text):
+                problems.append(f"B-008: landscape page {i}: Last time strip is on top of the text")
+        page.evaluate("AR.lastTime.hide()")
+    print(f"[bugs] landscape Last time strip shown on {shown_on} of {len(first)} pages")
+    if not shown_on:
+        problems.append("B-008: landscape Last time strip never showed")
     # no picture, no strokes
     pic = page.evaluate("[...document.querySelectorAll('#scenes, #brown, #stage canvas')].filter((e) => getComputedStyle(e).visibility !== 'hidden').length")
     if pic or page.evaluate("Stage.state().emotion !== null"):
         problems.append("B-008: landscape still shows the picture or a feeling")
-    # waiting screen text is readable and on the sky only
-    # turn to portrait and back
+    # turn to portrait and back: same pages as at the start, same place in the book
+    n_land_before = page.evaluate("AR.reader.pages.length")
     page.set_viewport_size({"width": 390, "height": 844})
     page.wait_for_timeout(700)
     n_portrait = page.evaluate("AR.reader.pages.length")
@@ -110,9 +115,25 @@ def landscape(browser):
     page.set_viewport_size({"width": 844, "height": 390})
     page.wait_for_timeout(700)
     n_land = page.evaluate("AR.reader.pages.length")
-    print(f"[bugs] portrait {n_portrait} pages, landscape {n_land} pages")
-    if n_land >= n_portrait * 2:
-        problems.append(f"B-008: landscape has {n_land} pages, portrait {n_portrait}")
-    page.screenshot(path="../.superpowers/sdd/2026-12-10-cycle-4-flow-images/shots/t5-landscape.png")
+    print(f"[bugs] portrait {n_portrait} pages (before {portrait_pages}), landscape {n_land} pages (before {n_land_before})")
+    if n_portrait != portrait_pages:
+        problems.append(f"B-008: portrait has {n_portrait} pages after turning, {portrait_pages} before")
+    if n_land != n_land_before:
+        problems.append(f"B-008: landscape has {n_land} pages after turning, {n_land_before} before")
+    # turning again and again does not move the reader back: the saved word stays, a hook page stays a hook page
+    hook = page.evaluate("AR.reader.pages.find((pg) => pg.type === 'hook')")
+    for word, kind in ((2000, "text"), (hook["word"], "hook")):
+        page.evaluate(f"AR.settings.word = {word}")
+        for w, h in ((390, 844), (844, 390), (390, 844), (844, 390), (390, 844)):
+            page.set_viewport_size({"width": w, "height": h})
+            page.wait_for_timeout(700)
+            saved = page.evaluate("AR.settings.word")
+            now = page.evaluate("AR.reader.pages[AR.reader.index].type")
+            if saved != word:
+                problems.append(f"B-008: turning {w}x{h} moved the saved word {word} to {saved}")
+            if kind == "hook" and now != "hook":
+                problems.append(f"B-008: turning {w}x{h} moved the hook page to a {now} page")
+        page.set_viewport_size({"width": 844, "height": 390})
+        page.wait_for_timeout(700)
     page.close()
     return problems

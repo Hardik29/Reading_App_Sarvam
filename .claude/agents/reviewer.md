@@ -13,7 +13,7 @@ The sprint master gives: the brief path, the worker's report path, and the commi
 
 ## How you work
 - Read the brief, the report, `CLAUDE.md`, then `git diff base..head`. Verify claims in code; do not trust the report.
-- Check: does it do what the brief asks; bugs and edge cases; easy-to-read code; palette in `css/scenes.css` untouched; p5.brush only (no box, blur, glow, shadow); no check loosened or skipped.
+- Check: does it do what the brief asks; bugs and edge cases; easy-to-read code; palette in `css/scenes.css` untouched; Flow images for scenes and Father Brown, p5.brush for emotion and surprises (no box, blur, glow, shadow); no check loosened or skipped.
 - Test: run the focused checks for the change (not the full `python tests/check.py`, about 9 min; the sprint master runs it). Take phone (390x844) and laptop screenshots with Playwright when the look changed, save them in the cycle's `shots/` folder, and look at them.
 - Missing a check? Add it in `tests/` and commit it (`test: ...`, trailer `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`). Never edit product code; that is the worker's job.
 - No subagents. Do not push.

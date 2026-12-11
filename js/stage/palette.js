@@ -17,15 +17,9 @@ window.AR = window.AR || {};
     const v = (name) => css.getPropertyValue(name).trim();
     const n = (name) => parseFloat(v(name)) || 0;
     const pal = {
-      skyTop: v("--sky-top"), skyBottom: v("--sky-bottom"),
-      disc: v("--disc"), discX: n("--disc-x"), discY: n("--disc-y"),
-      cloud: v("--cloud"), cloudOp: n("--cloud-op"),
-      far: v("--far"), sea: v("--sea"), shimmer: v("--shimmer"),
-      mid: v("--mid"), ground: v("--ground"), grass: v("--grass"),
-      house: v("--house"), win: v("--win"), houseOp: n("--house-op"),
-      figure: v("--figure"), tree: v("--tree"), treeOp: n("--tree-op"),
+      skyBottom: v("--sky-bottom"), disc: v("--disc"), cloud: v("--cloud"), sea: v("--sea"),
+      win: v("--win"), figure: v("--figure"), tree: v("--tree"),
       lamp: v("--lamp"), lampOp: n("--lamp-op"),
-      ghostOp: n("--ghost-op"), mistOp: n("--mist-op"), starOp: n("--star-op"),
       leaf: v("--leaf"), bird: v("--bird"),
     };
     paletteCache[scene] = pal;

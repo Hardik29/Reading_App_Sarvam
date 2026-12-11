@@ -136,7 +136,7 @@ def old_settings_check(browser):
       {started: true, word: 500, streak: {count: 3, last: '2026-12-06', freezes: 0}, bedtime: null, marks: [400]}))""")
     page.goto(PAGE)
     page.click("#readBtn")
-    page.wait_for_function("AR.reader.index >= 0", timeout=90000)  # the first page shows once the scenes are painted
+    page.wait_for_function("AR.reader.index >= 0", timeout=90000)  # the first page shows once the first scene has loaded
     word = page.evaluate("AR.reader.pages[AR.reader.index].word")
     if not 0 < word <= 500:
         problems.append(f"old settings: reader opened at word {word}, not in 1..500 (saved word 500)")

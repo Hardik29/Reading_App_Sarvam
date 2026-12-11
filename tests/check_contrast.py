@@ -73,40 +73,47 @@ def worst_line(shown, bare, boxes):
     return worst
 
 
+def read_scenes(browser, size, look, scenes, problems, tag):
+    """Open the book at this size and look, and test the first and lowest text page of each scene."""
+    ctx = browser.new_context(viewport={"width": size[0], "height": size[1]}, reduced_motion="reduce")
+    ctx.add_init_script("localStorage.setItem('ambient-reading', JSON.stringify({started: true, word: -1, dark: %s}))"
+                        % ("true" if look == "dark" else "false"))
+    page = ctx.new_page()
+    watch(page, problems)
+    page.goto(PAGE)
+    page.click("#readBtn")
+    page.wait_for_function("AR.reader.index >= 0", timeout=90000)
+    page.wait_for_selector("#loading", state="hidden", timeout=90000)
+    set_bedtime(page, look == "bedtime")
+    if look == "light" and page.get_attribute("html", "data-theme") == "dark":
+        problems.append("light look opened in the dark theme")
+    row = []
+    for scene in scenes:
+        first = page.evaluate(f"AR.reader.pages.findIndex((q) => q.type === 'text' && q.scene.scene === '{scene}')")
+        if first < 0:
+            problems.append(f"{scene}: no page in this scene")
+            continue
+        for which, index in (("first", first), ("lowest", page.evaluate(LOWEST + f"('{scene}')"))):
+            page.evaluate(f"AR.goTo({index}, false)")
+            page.wait_for_function(f"Stage.current() === '{scene}' && Stage.isLoaded(['{scene}'])", timeout=90000, polling=500)
+            page.wait_for_timeout(2200)   # scene colours and the bedtime dim settle
+            boxes = page.evaluate(LINES)
+            shown = Image.open(io.BytesIO(page.screenshot())).convert("RGB")
+            page.add_style_tag(content="#page { visibility: hidden !important; }")
+            bare = Image.open(io.BytesIO(page.screenshot())).convert("RGB")
+            page.evaluate("document.querySelector('style:last-of-type').remove()")
+            low, box = worst_line(shown, bare, boxes)
+            row.append(f"{scene}/{which} {low:.1f}")
+            if low < MIN_CONTRAST:
+                problems.append(f"{tag}/{scene} {which} page {index}: text contrast {low:.2f} < {MIN_CONTRAST} at line {box}")
+    print(f"[contrast] {tag}: " + ", ".join(row))
+    ctx.close()
+
+
 def run(browser):
     problems = []
     for look in LOOKS:
-        ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
-        ctx.add_init_script("localStorage.setItem('ambient-reading', JSON.stringify({started: true, word: -1, dark: %s}))"
-                            % ("true" if look == "dark" else "false"))
-        page = ctx.new_page()
-        watch(page, problems)
-        page.goto(PAGE)
-        page.click("#readBtn")
-        page.wait_for_function("AR.reader.index >= 0", timeout=90000)
-        page.wait_for_selector("#loading", state="hidden", timeout=90000)
-        set_bedtime(page, look == "bedtime")
-        if look == "light" and page.get_attribute("html", "data-theme") == "dark":
-            problems.append("light look opened in the dark theme")
-        row = []
-        for scene in SCENES:
-            first = page.evaluate(f"AR.reader.pages.findIndex((q) => q.type === 'text' && q.scene.scene === '{scene}')")
-            if first < 0:
-                problems.append(f"{scene}: no page in this scene")
-                continue
-            for which, index in (("first", first), ("lowest", page.evaluate(LOWEST + f"('{scene}')"))):
-                page.evaluate(f"AR.goTo({index}, false)")
-                page.wait_for_function(f"Stage.current() === '{scene}' && Stage.isLoaded(['{scene}'])", timeout=90000, polling=500)
-                page.wait_for_timeout(2200)   # scene colours and the bedtime dim settle
-                boxes = page.evaluate(LINES)
-                shown = Image.open(io.BytesIO(page.screenshot())).convert("RGB")
-                page.add_style_tag(content="#page { visibility: hidden !important; }")
-                bare = Image.open(io.BytesIO(page.screenshot())).convert("RGB")
-                page.evaluate("document.querySelector('style:last-of-type').remove()")
-                low, box = worst_line(shown, bare, boxes)
-                row.append(f"{scene}/{which} {low:.1f}")
-                if low < MIN_CONTRAST:
-                    problems.append(f"{look}/{scene} {which} page {index}: text contrast {low:.2f} < {MIN_CONTRAST} at line {box}")
-        print(f"[contrast] {look}: " + ", ".join(row))
-        ctx.close()
+        read_scenes(browser, (390, 844), look, SCENES, problems, look)
+    # a phone on its side: the text runs down the whole sky, so the bright skies are read there too
+    read_scenes(browser, (844, 390), "bedtime", ["twilight", "room"], problems, "landscape bedtime")
     return [f"[contrast] {p}" for p in problems]

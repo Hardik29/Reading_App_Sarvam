@@ -32,23 +32,26 @@ window.AR = window.AR || {};
     return { label: AR.sceneFor(para).label, sentences: lastSentences(word, 2) };
   };
 
-  // Show only the end of the sentences ("… " first) when they do not fit in MAX_LINES lines.
-  const fit = (sentences) => {
+  // Show only the end of the sentences ("… " first) when they do not fit in `lines` lines.
+  const fit = (sentences, lines) => {
     const words = sentences.split(" "), lh = parseFloat(getComputedStyle(textEl).lineHeight) || 18;
     for (let cut = 0; cut < words.length - 1; cut++) {
       textEl.textContent = (cut ? "… " : "") + words.slice(cut).join(" ");
-      if (textEl.getBoundingClientRect().height <= MAX_LINES * lh + 1) return;
+      if (textEl.getBoundingClientRect().height <= lines * lh + 1) return;
     }
   };
 
   // Sit just under the last line of page text, so the text never moves and is never covered.
-  // No room below (the "The End" page): sit just above the first line instead.
+  // No room below (the "The End" page): sit just above the first line instead. Returns false when there is no room at all.
   const place = () => {
     const ps = pageEl.querySelectorAll("p"), boxTop = box.getBoundingClientRect().top;
-    if (!ps.length) { el.style.top = Math.round(box.clientHeight * 0.62) + "px"; return; }
+    if (!ps.length) { el.style.top = Math.round(box.clientHeight * 0.62) + "px"; return true; }
     const below = ps[ps.length - 1].getBoundingClientRect().bottom - boxTop + 14;
     const above = ps[0].getBoundingClientRect().top - boxTop - 14 - el.offsetHeight;
-    el.style.top = Math.round(below + el.offsetHeight > box.clientHeight && above >= 0 ? above : below) + "px";
+    const fitsBelow = below + el.offsetHeight <= box.clientHeight;
+    if (!fitsBelow && above < 0) return false;
+    el.style.top = Math.round(fitsBelow ? below : above) + "px";
+    return true;
   };
 
   const hide = () => {
@@ -67,8 +70,10 @@ window.AR = window.AR || {};
     clearTimeout(fadeTimer);
     labelEl.textContent = t.label;
     el.hidden = false;
-    fit(t.sentences);
-    place();
+    // a short screen has less room: try 3, 2, then 1 line, and show nothing when even one line does not fit
+    let room = false;
+    for (let lines = MAX_LINES; lines >= 1 && !room; lines--) { fit(t.sentences, lines); room = place(); }
+    if (!room) { el.hidden = true; return; }
     void el.offsetWidth; // let the fade start from 0
     el.classList.add("on");
     shown = shownOnce = true;

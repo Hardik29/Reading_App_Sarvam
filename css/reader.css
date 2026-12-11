@@ -5,11 +5,11 @@
 #read { position: fixed; inset: 0; margin: 0 auto; max-width: 620px; color: var(--page-ink);
   grid-template-rows: auto minmax(0, 1fr) var(--action-h); --action-h: calc(min(100vw, 620px) * .52); }
 body.classic #read { --action-h: 64px; --page-ink: var(--ink); }
-:root { --page-ink: var(--ink); --page-muted: var(--muted); --star-op: 0; }
+:root { --page-ink: var(--ink); --page-muted: var(--muted); }
 /* These overrides must stay after the :root defaults (same specificity) so they win. */
-[data-scene=twilight] { --star-op: .25; --page-muted: #5e2c26; }
-[data-scene=dark] { --star-op: .9; --page-ink: #eef0f5; --page-muted: #b9c2d6; }
-[data-scene=idea] { --star-op: .7; --page-ink: #eef0f5; --page-muted: #b9c2d6; }
+[data-scene=twilight] { --page-muted: #5e2c26; }
+[data-scene=dark] { --page-ink: #eef0f5; --page-muted: #b9c2d6; }
+[data-scene=idea] { --page-ink: #eef0f5; --page-muted: #b9c2d6; }
 /* bedtime dims these two bright skies, so their text goes black to stay readable */
 :root[data-bedtime=on]:not([data-theme=dark]):is([data-scene=twilight], [data-scene=release]) { --page-ink: #000; }
 :root[data-theme=dark] #stage { filter: brightness(.42); }
@@ -84,7 +84,8 @@ body.classic #stage { visibility: hidden; }
 @media (max-height: 499px) {
   #read { --action-h: 64px; }
   #scenes, #brown, #stage canvas { visibility: hidden; }   /* hidden, not removed: they keep their size, so turning back shows the picture at once */
-  #read .nav { color: var(--page-muted); text-shadow: none; }
+  #stage { background: var(--sky-top); }   /* flat: the text runs down the whole height, so it must not cross the sky gradient */
+  body:not(.classic) #read .nav { color: var(--page-muted); text-shadow: none; }
 }
 
 /* waiting screen while the first scene loads */
