@@ -54,7 +54,7 @@ def run(browser):
         problems.append(f"stage shows {shown!r}, page wants {wanted!r}")
 
     ctx.close()
-    return [f"[open] {p}" for p in problems] + run_waiting(browser) + run_late_images(browser)
+    return [f"[open] {p}" for p in problems] + run_waiting(browser) + run_late_images(browser) + run_keys_while_opening(browser)
 
 
 def hero_drawn(page, width, height):
@@ -125,5 +125,32 @@ def run_late_images(browser):
     page.wait_for_timeout(300)
     if page.evaluate("Stage.current()") != "seafront" or not page.is_visible("#page"):
         problems.append("late images: the book did not open on the sea-front")
+    ctx.close()
+    return [f"[open] {p}" for p in problems]
+
+
+def run_keys_while_opening(browser):
+    """Keys pressed while the book is still opening do nothing: no error, no saved place, no streak."""
+    problems = []
+    held = []
+    ctx = browser.new_context(viewport={"width": 390, "height": 844})
+    page = ctx.new_page()
+    watch(page, problems)
+    page.route("**/img/seafront*.webp", lambda route: held.append(route))
+    page.goto(PAGE)
+    page.wait_for_selector("#loading", state="visible", timeout=10000)
+    saved = "JSON.stringify([AR.settings.word, AR.settings.streak])"
+    before = page.evaluate(saved)
+    if page.evaluate("AR.reader.index") != -1:
+        problems.append("keys while opening: the book is already open, the test cannot look at the wait")
+    for key in ("ArrowRight", "Space", "ArrowUp", "ArrowDown", "ArrowRight", "ArrowLeft"):
+        page.keyboard.press(key)
+    page.wait_for_timeout(300)
+    if page.evaluate(saved) != before:
+        problems.append(f"keys while opening changed the saved word or streak: {before} -> {page.evaluate(saved)}")
+    if page.evaluate("AR.reader.index") != -1:
+        problems.append("keys while opening moved the reader")
+    for route in held:
+        route.continue_()
     ctx.close()
     return [f"[open] {p}" for p in problems]

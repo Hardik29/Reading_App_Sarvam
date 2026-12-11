@@ -145,7 +145,7 @@ window.AR = window.AR || {};
     runHooks(i, old, animate);
   }
 
-  const reading = () => document.body.dataset.view === "read";
+  const reading = () => document.body.dataset.view === "read" && reader.index >= 0;   // not while the book is opening
   const next = () => reading() && goTo(reader.index + 1, true);
   const prev = () => reading() && goTo(reader.index - 1, true);
 
