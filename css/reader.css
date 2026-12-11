@@ -84,7 +84,7 @@ body.classic #stage { visibility: hidden; }
 @media (max-height: 499px) {
   #read { --action-h: 64px; }
   #scenes, #brown, #stage canvas { visibility: hidden; }   /* hidden, not removed: they keep their size, so turning back shows the picture at once */
-  .nav { color: var(--page-muted); text-shadow: none; }
+  #read .nav { color: var(--page-muted); text-shadow: none; }
 }
 
 /* waiting screen while the first scene loads */
