@@ -27,7 +27,8 @@ const guarded = (work) => async (req, res) => {
   try {
     const { SARVAM_API_KEY, ACCESS_CODE } = process.env;
     if (req.method !== "POST") throw new Problem(405, "Only POST works here.");
-    if (!SARVAM_API_KEY || !ACCESS_CODE) throw new Problem(503, "The server is not set up yet: SARVAM_API_KEY or ACCESS_CODE is missing.");
+    const missing = [!SARVAM_API_KEY && "SARVAM_API_KEY", !ACCESS_CODE && "ACCESS_CODE"].filter(Boolean);
+    if (missing.length) throw new Problem(503, `The server is not set up yet. Missing: ${missing.join(" and ")}.`);
     if (ACCESS_CODE.length < 12) throw new Problem(503, "The server's ACCESS_CODE is too short: use at least 12 letters.");
     const body = req.body || {};
     if (!timingSafeEqual(hash(body.code), hash(ACCESS_CODE))) throw new Problem(401, "This access code is not right.");
