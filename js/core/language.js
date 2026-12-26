@@ -1,15 +1,21 @@
 // The story's language. English is in data/story.js; the others are in data/story.<code>.js (made by tools/translate_story.py).
 // The voice times are in data/voice.js and data/voice.<code>.js (made by tools/make_voice.py).
-// Uses: window.STORY, AR.settings, AR.save, AR.$.
-// Adds: AR.language = { code, change(code), restorePlace() }, window.TRANSLATION (when it is not English), window.VOICE.
+// The reader's own books (js/core/books.js) come in one language and have no voice.
+// Uses: window.STORY, AR.settings, AR.save, AR.books, AR.$.
+// Adds: AR.language = { code, voice, change({ lang, voice }), restorePlace() }, window.TRANSLATION (when it is not English), window.VOICE.
 window.AR = window.AR || {};
 (() => {
   const LANGUAGES = { en: "English", hi: "हिन्दी" };
   const settings = AR.settings;
-  const code = LANGUAGES[settings.lang] ? settings.lang : "en";
+  const known = (x) => (LANGUAGES[x] ? x : "en");
+  const code = AR.books.own ? window.STORY.lang : known(settings.lang);   // the text's language
+  const voice = AR.books.own ? "" : known(settings.voice || code);        // the language Listen speaks, "" = no voice
 
   // Written into the page here, so the story is ready before the next script starts.
-  const files = code === "en" ? ["voice.js"] : [`story.${code}.js`, `voice.${code}.js`];
+  const nameOf = (what, lang) => (lang === "en" ? `${what}.js` : `${what}.${lang}.js`);
+  const files = [];
+  if (!AR.books.own && code !== "en") files.push(nameOf("story", code));
+  if (voice) files.push(nameOf("voice", voice));
   files.forEach((file) => document.write(`<script src="data/${file}"><\/script>`));
   ["page", "measure", "lastTime", "loadLine", "barTitle", "barSub", "cardTitle", "prepTitle"].forEach((id) => { AR.$(id).lang = code; });
 
@@ -27,15 +33,15 @@ window.AR = window.AR || {};
     return start + Math.floor(share * AR.words[para].length);
   }
 
-  // The page is loaded again in the new language. The places wait in the settings until then.
+  // The page is loaded again with the new text or voice. The places wait in the settings until then.
   function change(to) {
     settings.moving = { word: toPlace(settings.word), marks: settings.marks.map(toPlace) };
-    settings.lang = to;
+    Object.assign(settings, to);
     AR.save();
     location.reload();
   }
 
-  // After the reload: put the places back. Returns true when the language was just changed.
+  // After the reload: put the places back. Returns true when the text or the voice was just changed.
   function restorePlace() {
     if (!settings.moving) return false;
     settings.word = toWord(settings.moving.word);
@@ -45,9 +51,15 @@ window.AR = window.AR || {};
     return true;
   }
 
-  const select = AR.$("langSelect");
-  Object.entries(LANGUAGES).forEach(([value, name]) => select.add(new Option(name, value, false, value === code)));
-  select.addEventListener("change", () => change(select.value));
+  function fill(id, options, chosen, onChange) {
+    const select = AR.$(id);
+    options.forEach(([value, name]) => select.add(new Option(name, value, false, value === chosen)));
+    select.addEventListener("change", () => onChange(select.value));
+  }
+  const names = Object.entries(LANGUAGES);
+  fill("langSelect", names, code, (lang) => change({ lang }));
+  fill("voiceSelect", [["", "Same as text"], ...names], LANGUAGES[settings.voice] ? settings.voice : "", (to) => change({ voice: to }));
+  AR.$("langRow").hidden = AR.$("voiceRow").hidden = AR.books.own;
 
-  AR.language = { code, change, restorePlace };
+  AR.language = { code, voice, change, restorePlace };
 })();

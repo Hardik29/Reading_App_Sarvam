@@ -6,7 +6,7 @@ An illustrated book where the story plays out on a small stage. While you read, 
 
 ## Run it
 
-Open `index.html` in a browser, then press Read. To turn the page, tap the right side, swipe, or press →; to go back, press ←. Press the speaker button to have the story read aloud; the pages turn with the voice. Pick English or Hindi in the Aa menu.
+Open `index.html` in a browser, then press Read. To turn the page, tap the right side, swipe, or press →; to go back, press ←. Press the speaker button to have the story read aloud; the pages turn with the voice. Pick the text (English or Hindi) and the voice in the Aa menu. To read your own TXT or EPUB file, press Add a book in the library; it stays in your browser.
 
 ## How it works
 
@@ -20,7 +20,7 @@ Open `index.html` in a browser, then press Read. To turn the page, tap the right
 | `js/reader/` | Library and reader: splits the story into 2-4 minute scenes, fits the text into pages, handles page turns, swipe-up to the next scene, bookmarks and the Aa menu |
 | `data/story.hi.js` | The Hindi story, made by `tools/translate_story.py` and corrected by hand |
 | `audio/`, `data/voice*.js` | The spoken story and its times, made by `tools/make_voice.py` |
-| `js/features/` | Small reader features: Listen, the "Last time" strip on return, and small surprises (fox, lamp, flock, star) |
+| `js/features/` | Small reader features: Listen, adding your own book, the "Last time" strip on return, and small surprises (fox, lamp, flock, star) |
 | `js/main.js` | Start-up |
 | `tests/` | `check.py` automated checks to run before each commit; `screens.py` screenshot capture and compare |
 | `js/stage/` | The stage: scenes and Father Brown are Flow images (`img/`), and [p5.brush](https://github.com/acamposuribe/p5.brush) draws the emotion strokes and small surprises on top. Father Brown walks on page turns |

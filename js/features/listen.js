@@ -7,7 +7,9 @@ window.AR = window.AR || {};
   const HOOK_WAIT = 3000;   // ms on the page at the end of a scene
   const LEAD = 0.3;         // turn the page this many seconds before its first word
   const btn = AR.$("listenBtn");
-  const folder = AR.language.code === "en" ? "audio/" : `audio/${AR.language.code}/`;
+  const { code, voice } = AR.language;
+  const folder = voice === "en" ? "audio/" : `audio/${voice}/`;
+  btn.hidden = !voice;
   const audio = new Audio();
   let on = false, para = -1, waitTimer = null;
   let turning = false;      // true while the voice itself turns the page
@@ -17,6 +19,9 @@ window.AR = window.AR || {};
 
   function timeOf(p, word) {
     const marks = window.VOICE[p];
+    if (voice !== code) {   // the voice speaks other words than the page: go by the share of the paragraph
+      return marks[marks.length - 1][1] * letters(p, 0, word) / letters(p, 0, AR.words[p].length);
+    }
     const k = marks.findLastIndex((m) => m[0] <= word);
     if (k === marks.length - 1) return marks[k][1];
     const [w0, t0] = marks[k], [w1, t1] = marks[k + 1];

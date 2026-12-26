@@ -34,7 +34,7 @@ body.classic #read { --action-h: 64px; --page-ink: var(--ink); }
 .page, .measure { height: 100%; width: 100%; overflow: hidden; padding: 18px 26px 10px;
   font: var(--fs)/1.6 "Literata", "Tiro Devanagari Hindi", Georgia, "Times New Roman", serif; hyphens: auto; }
 .measure { position: absolute; left: -9999px; top: 0; visibility: hidden; }
-.page p, .measure p { margin: 0 0 .8em; text-indent: 1.2em; }
+.page p, .measure p { margin: 0 0 .8em; text-indent: 1.2em; overflow-wrap: anywhere; }
 .page p.first, .page p.cont, .measure p.first, .measure p.cont { text-indent: 0; }
 .page p.first::first-letter { float: left; font-size: 3.2em; line-height: .9; padding: .06em .08em 0 0; font-weight: 600; }
 

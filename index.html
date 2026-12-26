@@ -60,6 +60,12 @@
           </div>
         </div>
       </article>
+      <div id="myBooks" class="my-books">
+        <label class="add-book">Add a book<input type="file" id="addFile" accept=".txt,.epub,text/plain,application/epub+zip"></label>
+        <p class="muted small" id="addNote" role="status">TXT or EPUB. It stays on this device.</p>
+        <h3 id="otherTitle">Other books</h3>
+        <ul id="otherBooks"></ul>
+      </div>
       <p class="empty" id="emptyNote" hidden>Nothing is being prepared right now.</p>
     </div>
   </section>
@@ -86,7 +92,6 @@
         <p><svg class="icon" viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>Ready to Read</p>
         <span>Your immersive book is prepared.</span>
       </div>
-      <p class="muted small">Voices and audio are not in this prototype yet.</p>
       <button class="primary wide" data-go="read">Open Book</button>
     </div>
   </section>
@@ -126,7 +131,8 @@
           <span id="sizeLabel"></span>
           <button id="bigger" aria-label="Larger text">A+</button>
         </div>
-        <label class="menu-row"><span>Language</span><select id="langSelect"></select></label>
+        <label class="menu-row" id="langRow"><span>Language</span><select id="langSelect"></select></label>
+        <label class="menu-row" id="voiceRow"><span>Voice</span><select id="voiceSelect"></select></label>
         <label class="menu-row"><span>Dark page</span><input type="checkbox" id="darkToggle"></label>
         <label class="menu-row"><span>Bedtime <small>(on 9 pm–6 am)</small></span><input type="checkbox" id="bedToggle"></label>
         <label class="menu-row"><span>Living Pages</span><input type="checkbox" id="ambToggle" checked></label>
@@ -156,6 +162,7 @@
   <script src="js/stage/surprise-art.js"></script>
   <script src="js/stage/stage.js"></script>
   <script src="js/core/settings.js"></script>
+  <script src="js/core/books.js"></script>
   <script src="js/core/language.js"></script>
   <script src="js/core/streak.js"></script>
   <script src="js/core/bedtime.js"></script>
@@ -168,6 +175,7 @@
   <script src="js/features/last-time.js"></script>
   <script src="js/features/surprises.js"></script>
   <script src="js/features/listen.js"></script>
+  <script src="js/features/add-book.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

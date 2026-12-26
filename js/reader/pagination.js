@@ -13,6 +13,7 @@ window.AR = window.AR || {};
 
   function pieceEl(piece) {
     const p = document.createElement("p");
+    p.dir = "auto";   // Urdu and Arabic run from right to left
     p.textContent = AR.words[piece.para].slice(piece.from, piece.to).join(" ");
     if (piece.from > 0) p.className = "cont";                   // continues from the last page
     if (piece.para === 0 && piece.from === 0) p.className = "first";

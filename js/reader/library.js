@@ -37,7 +37,7 @@ window.AR = window.AR || {};
     tab.addEventListener("click", () => {
       document.querySelectorAll("[data-tab]").forEach((t) => t.setAttribute("aria-selected", String(t === tab)));
       const preparing = tab.dataset.tab === "preparing";
-      $("bookCard").hidden = preparing;
+      $("bookCard").hidden = $("myBooks").hidden = preparing;
       $("emptyNote").hidden = !preparing;
     });
   });

@@ -13,7 +13,8 @@ window.AR = window.AR || {};
 
   AR.bookTitle = AR.story.book || "The Wisdom of Father Brown";  // book title; AR.story.title is the chapter
   $("barTitle").textContent = AR.bookTitle;
-  $("barSub").textContent = "I · " + AR.story.title;
+  const coverLine = AR.story.own ? AR.story.author : "I · " + AR.story.title;
+  $("barSub").textContent = coverLine;
 
   // Teaser for the hook page of scene ep: the start of scene ep + 1, cut at a sentence end.
   function teaserFor(ep) {
@@ -38,7 +39,7 @@ window.AR = window.AR || {};
         <h1></h1><p class="byline"></p>
         <p class="note">While you read, Father Brown waits. Turn the page and he walks on into the next part of the story.</p>
         <p class="hint">Tap the right side, swipe, or press → to turn</p></div>`;
-      pageEl.querySelector(".series").textContent = AR.bookTitle + " · I";
+      pageEl.querySelector(".series").textContent = story.own ? "Your book" : AR.bookTitle + " · I";
       pageEl.querySelector("h1").textContent = story.title;
       pageEl.querySelector(".byline").textContent = story.author;
     } else if (pg.type === "hook") {
@@ -59,7 +60,7 @@ window.AR = window.AR || {};
     const pages = reader.pages;
     const pg = pages[i];
     $("pageNum").textContent = `${i + 1} / ${pages.length}`;
-    $("barSub").textContent = pg.type === "cover" ? "I · " + story.title
+    $("barSub").textContent = pg.type === "cover" ? coverLine
       : `Scene ${Math.min(pg.ep + 1, scenes.length)} of ${scenes.length}`;
     slider.value = i + 1;
     slider.style.setProperty("--fill", (pages.length > 1 ? (i / (pages.length - 1)) * 100 : 0) + "%");
@@ -72,7 +73,7 @@ window.AR = window.AR || {};
     const { scenes } = AR;
     pageEl.innerHTML = `<div class="cover-in hook">
       <p class="series">Scene ${pg.ep + 1} of ${scenes.length} complete</p>
-      <div class="dots">${scenes.map((_, k) => `<i class="${k <= pg.ep ? "on" : ""}"></i>`).join("")}</div>
+      <div class="dots">${scenes.length > 20 ? "" : scenes.map((_, k) => `<i class="${k <= pg.ep ? "on" : ""}"></i>`).join("")}</div>
       <p class="streak"></p>
       <p class="teaser"></p>
       <button class="primary" data-act="next-scene">Next scene <span aria-hidden="true">↑</span></button>
