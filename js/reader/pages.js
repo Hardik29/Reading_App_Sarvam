@@ -11,14 +11,14 @@ window.AR = window.AR || {};
   const runHooks = (i, old, animate) => AR.pageHooks.forEach((fn) => fn(i, old, animate));
   const reader = AR.reader = { pages: [], index: -1 };
 
-  AR.bookTitle = "The Wisdom of Father Brown";  // book title; AR.story.title is the chapter
+  AR.bookTitle = AR.story.book || "The Wisdom of Father Brown";  // book title; AR.story.title is the chapter
   $("barTitle").textContent = AR.bookTitle;
   $("barSub").textContent = "I · " + AR.story.title;
 
   // Teaser for the hook page of scene ep: the start of scene ep + 1, cut at a sentence end.
   function teaserFor(ep) {
     const w = AR.words[AR.scenes[ep + 1].from].slice(0, 30);
-    const end = w.findIndex((x, k) => k >= 5 && /[.!?][’”)]*$/.test(x));
+    const end = w.findIndex((x, k) => k >= 5 && /[.!?।][’”)]*$/.test(x));
     if (end >= 0) return w.slice(0, end + 1).join(" ");
     const part = w.slice(0, 24);
     while (part.length > 1 && part[part.length - 1].replace(/\W/g, "").length < 3) part.pop();
@@ -34,10 +34,11 @@ window.AR = window.AR || {};
     pageEl.className = "page " + pg.type;
     if (pg.type === "cover") {
       pageEl.innerHTML = `<div class="cover-in">
-        <p class="series">The Wisdom of Father Brown · I</p>
+        <p class="series"></p>
         <h1></h1><p class="byline"></p>
         <p class="note">While you read, Father Brown waits. Turn the page and he walks on into the next part of the story.</p>
         <p class="hint">Tap the right side, swipe, or press → to turn</p></div>`;
+      pageEl.querySelector(".series").textContent = AR.bookTitle + " · I";
       pageEl.querySelector("h1").textContent = story.title;
       pageEl.querySelector(".byline").textContent = story.author;
     } else if (pg.type === "hook") {

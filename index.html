@@ -6,7 +6,7 @@
   <title>Ambient AI Reading</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Tiro+Devanagari+Hindi:ital@0;1&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/scenes.css">
   <link rel="stylesheet" href="css/library.css">
@@ -126,6 +126,7 @@
           <span id="sizeLabel"></span>
           <button id="bigger" aria-label="Larger text">A+</button>
         </div>
+        <label class="menu-row"><span>Language</span><select id="langSelect"></select></label>
         <label class="menu-row"><span>Dark page</span><input type="checkbox" id="darkToggle"></label>
         <label class="menu-row"><span>Bedtime <small>(on 9 pm–6 am)</small></span><input type="checkbox" id="bedToggle"></label>
         <label class="menu-row"><span>Living Pages</span><input type="checkbox" id="ambToggle" checked></label>
@@ -156,6 +157,7 @@
   <script src="js/stage/surprise-art.js"></script>
   <script src="js/stage/stage.js"></script>
   <script src="js/core/settings.js"></script>
+  <script src="js/core/language.js"></script>
   <script src="js/core/streak.js"></script>
   <script src="js/core/bedtime.js"></script>
   <script src="js/reader/scenes.js"></script>

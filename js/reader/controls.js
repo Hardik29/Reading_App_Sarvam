@@ -34,7 +34,7 @@ window.AR = window.AR || {};
   });
 
   addEventListener("keydown", (e) => {
-    if (e.target.tagName === "INPUT") return;
+    if (["INPUT", "SELECT"].includes(e.target.tagName)) return;
     if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); AR.next(); }
     if (e.key === "ArrowDown") { e.preventDefault(); AR.nextScene(); }
     if (e.key === "ArrowUp") { e.preventDefault(); AR.prevScene(); }

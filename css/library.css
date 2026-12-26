@@ -2,7 +2,7 @@
 
 /* ---------- library ---------- */
 .app-head { display: flex; align-items: center; justify-content: space-between; padding: 22px 22px 10px; }
-.logo { display: flex; align-items: center; gap: 10px; font: 500 20px/1.1 "Jost", sans-serif; }
+.logo { display: flex; align-items: center; gap: 10px; font: 500 20px/1.1 "Jost", "Tiro Devanagari Hindi", sans-serif; }
 .logo .leaf { width: 30px; height: 30px; color: var(--accent); }
 .tabs { display: flex; gap: 26px; padding: 0 22px; border-bottom: 1px solid var(--line); }
 .tabs button { border: 0; background: none; padding: 12px 0; color: var(--muted); font-size: 16px; border-bottom: 2px solid transparent; }
@@ -12,7 +12,7 @@
 .book-card[hidden] { display: none; }
 .cover { width: 120px; height: 170px; border-radius: 8px; box-shadow: 0 8px 22px rgba(38, 35, 30, .18); display: block; }
 .cover.small { width: 76px; height: 108px; border-radius: 6px; }
-.info h2 { font: 500 22px/1.2 "Jost", sans-serif; margin: 6px 0 4px; }
+.info h2 { font: 500 22px/1.2 "Jost", "Tiro Devanagari Hindi", sans-serif; margin: 6px 0 4px; }
 .kind { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
 .badge { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 6px; padding: 5px 12px; border-radius: 10px;
   background: color-mix(in srgb, var(--accent) 16%, var(--paper)); color: var(--accent); font-size: 14px; }
@@ -27,7 +27,7 @@
 /* ---------- preparing ---------- */
 .prep { padding: 4px 26px 30px; }
 .prep-top { display: flex; gap: 16px; align-items: center; margin-bottom: 26px; }
-.prep-top h2 { font: 500 21px/1.2 "Jost", sans-serif; margin: 0 0 4px; }
+.prep-top h2 { font: 500 21px/1.2 "Jost", "Tiro Devanagari Hindi", sans-serif; margin: 0 0 4px; }
 .steps { list-style: none; margin: 0 0 26px; padding: 0; display: grid; gap: 16px; }
 .steps li { display: flex; gap: 14px; align-items: flex-start; }
 .steps .check { width: 24px; height: 24px; flex: none; }

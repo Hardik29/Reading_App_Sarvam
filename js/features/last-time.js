@@ -9,7 +9,7 @@ window.AR = window.AR || {};
   labelEl.className = "lt-label"; textEl.className = "lt-text";
   el.append(labelEl, textEl);
   let shown = false, shownOnce = false, away = AR.lastSeenAtLoad, timer = 0, fadeTimer = 0;
-  const endsSentence = (w) => /[.!?][’”)"']*$/.test(w);
+  const endsSentence = (w) => /[.!?।][’”)"']*$/.test(w);
 
   // The last n whole sentences that end before word number `word`. Book text only, nothing after the saved word.
   const lastSentences = (word, n = 2) => {

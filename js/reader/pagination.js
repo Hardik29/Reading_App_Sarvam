@@ -24,7 +24,7 @@ window.AR = window.AR || {};
   // Where to break a long paragraph: after the last sentence that fits, if there is one.
   function sentenceBreak(w, from, fitCount) {
     for (let k = fitCount; k >= Math.ceil(fitCount * 0.4); k--) {
-      if (/[.!?;:][\u2019\u201d)]*$/.test(w[from + k - 1])) return k;
+      if (/[.!?;:।][\u2019\u201d)]*$/.test(w[from + k - 1])) return k;
     }
     return fitCount; // no sentence end close enough: break between words
   }

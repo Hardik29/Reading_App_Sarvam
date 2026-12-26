@@ -1,12 +1,13 @@
 // Listen: the story is read aloud and the pages turn with the voice.
 // The sound is made beforehand by tools/make_voice.py: audio/<paragraph>.mp3, times in data/voice.js.
-// Uses: window.VOICE, AR.words, AR.reader, AR.goTo, AR.pageHooks, AR.$.
+// Uses: window.VOICE (English only), AR.language, AR.words, AR.reader, AR.goTo, AR.pageHooks, AR.$.
 // Adds: AR.listen = { audio, timeOf(para, word) }.
 window.AR = window.AR || {};
 (() => {
   const HOOK_WAIT = 3000;   // ms on the page at the end of a scene
   const LEAD = 0.3;         // turn the page this many seconds before its first word
   const btn = AR.$("listenBtn");
+  btn.hidden = AR.language.code !== "en";   // the other languages have no voice yet
   const audio = new Audio();
   let on = false, para = -1, waitTimer = null;
   let turning = false;      // true while the voice itself turns the page

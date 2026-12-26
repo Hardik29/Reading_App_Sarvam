@@ -37,7 +37,7 @@ def pieces_of(words):
     """[(first word, text)]: whole sentences, joined while they are short."""
     out, start, end = [], 0, 0
     for i, word in enumerate(words):
-        if re.search(r"[.!?][’”)]*$", word) or i == len(words) - 1:
+        if re.search(r"[.!?।][’”)]*$", word) or i == len(words) - 1:
             if end > start and len(" ".join(words[start:i + 1])) > PIECE_CHARS:
                 out.append((start, " ".join(words[start:end])))
                 start = end

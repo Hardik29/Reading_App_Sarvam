@@ -20,9 +20,9 @@ body.classic #read { --action-h: 64px; --page-ink: var(--ink); }
 :root[data-bedtime=on] { filter: brightness(.72) sepia(.3) contrast(.88); }
 .read-head { position: relative; z-index: 4; color: var(--page-ink); display: flex; align-items: center; gap: 4px; padding: 10px 10px 6px 6px; }
 .name { flex: 1; display: flex; flex-direction: column; line-height: 1.25; padding-left: 4px; }
-.name strong { font: 500 15px/1.3 "Jost", sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.name strong { font: 500 15px/1.3 "Jost", "Tiro Devanagari Hindi", sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .name span { font-size: 14px; color: var(--page-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.aa { font: 500 21px/1 "Literata", Georgia, serif; }
+.aa { font: 500 21px/1 "Literata", "Tiro Devanagari Hindi", Georgia, serif; }
 #markBtn[aria-pressed=true] .icon { fill: var(--accent); stroke: var(--accent); }
 #listenBtn[aria-pressed=true] .icon { fill: currentColor; }
 #listenBtn .waves { fill: none; }
@@ -32,11 +32,17 @@ body.classic #read { --action-h: 64px; --page-ink: var(--ink); }
 .page-box { position: relative; z-index: 2; overflow: hidden; perspective: 1400px; cursor: pointer; }
 .page-box .page { color: var(--page-ink); }
 .page, .measure { height: 100%; width: 100%; overflow: hidden; padding: 18px 26px 10px;
-  font: var(--fs)/1.6 "Literata", Georgia, "Times New Roman", serif; hyphens: auto; }
+  font: var(--fs)/1.6 "Literata", "Tiro Devanagari Hindi", Georgia, "Times New Roman", serif; hyphens: auto; }
 .measure { position: absolute; left: -9999px; top: 0; visibility: hidden; }
 .page p, .measure p { margin: 0 0 .8em; text-indent: 1.2em; }
 .page p.first, .page p.cont, .measure p.first, .measure p.cont { text-indent: 0; }
 .page p.first::first-letter { float: left; font-size: 3.2em; line-height: .9; padding: .06em .08em 0 0; font-weight: 600; }
+
+/* Hindi: taller lines for the marks above and below the letters, no hyphens, no big first letter */
+.page:lang(hi), .measure:lang(hi) { line-height: 1.75; hyphens: none; }
+.page:lang(hi) p.first::first-letter { float: none; font: inherit; padding: 0; }
+.page:lang(hi) h1 { line-height: 1.3; }
+.page:lang(hi).cover .series { letter-spacing: .04em; }
 
 .cover-in { height: 100%; display: flex; flex-direction: column; justify-content: center; text-align: center; gap: .2em; }
 .cover-in p { text-indent: 0; }
@@ -46,19 +52,19 @@ body.classic #read { --action-h: 64px; --page-ink: var(--ink); }
 .dots { display: flex; gap: 6px; justify-content: center; margin-bottom: 6px; }
 .dots i { width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--page-ink) 22%, transparent); }
 .dots i.on { background: var(--accent); }
-.teaser { font: italic 1.05em/1.55 "Literata", Georgia, serif; margin: 6px 0 14px; max-width: 24em; }
+.teaser { font: italic 1.05em/1.55 "Literata", "Tiro Devanagari Hindi", Georgia, serif; margin: 6px 0 14px; max-width: 24em; }
 .hook .primary { min-width: 200px; justify-content: center; }
 .quiet-btn { height: 44px; min-width: 200px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--page-ink) 30%, transparent);
   background: transparent; color: var(--page-ink); }
 .hook .hint { color: var(--page-muted); margin-top: 4px; }
-.hook .streak { font: 13px/1.4 "Jost", sans-serif; color: var(--page-muted); margin: 0; min-height: 1.4em; }
-.series { font: 500 11px/1.4 "Jost", sans-serif; letter-spacing: .28em; text-transform: uppercase; color: var(--muted); }
+.hook .streak { font: 13px/1.4 "Jost", "Tiro Devanagari Hindi", sans-serif; color: var(--page-muted); margin: 0; min-height: 1.4em; }
+.series { font: 500 11px/1.4 "Jost", "Tiro Devanagari Hindi", sans-serif; letter-spacing: .28em; text-transform: uppercase; color: var(--muted); }
 .cover h1 { font-weight: 600; font-size: clamp(30px, 8vw, 42px); line-height: 1.08; margin: .2em 0; text-wrap: balance; }
 .byline { font-style: italic; color: var(--page-muted); margin: 0 0 1.1em; }
-.note { font: 15px/1.6 "Jost", sans-serif; color: var(--page-muted); max-width: 24em; margin: 0 auto; }
-.hint { font: 13px/1.4 "Jost", sans-serif; color: var(--accent); margin-top: 1.4em; }
+.note { font: 15px/1.6 "Jost", "Tiro Devanagari Hindi", sans-serif; color: var(--page-muted); max-width: 24em; margin: 0 auto; }
+.hint { font: 13px/1.4 "Jost", "Tiro Devanagari Hindi", sans-serif; color: var(--accent); margin-top: 1.4em; }
 .end { font-style: italic; font-size: 1.3em; color: var(--page-muted); }
-.source { font: 13px/1.5 "Jost", sans-serif; color: var(--page-muted); }
+.source { font: 13px/1.5 "Jost", "Tiro Devanagari Hindi", sans-serif; color: var(--page-muted); }
 
 .turn-next .page { animation: turnNext var(--turn-ms, 650ms) ease; transform-origin: left center; }
 .turn-prev .page { animation: turnPrev var(--turn-ms, 650ms) ease; transform-origin: right center; }
@@ -98,8 +104,8 @@ body.classic #stage { visibility: hidden; }
 .loading:not([hidden]) ~ .read-head, .loading:not([hidden]) ~ .page-box, .loading:not([hidden]) ~ .nav { visibility: hidden; }
 .loading[hidden] { display: none; }
 .loading-in { width: min(320px, 80%); text-align: center; }
-.loading-in h2 { font: 500 19px/1.3 "Jost", sans-serif; margin: 0 0 14px; }
-.load-line { font: italic 17px/1.55 "Literata", Georgia, serif; margin: 0; }
+.loading-in h2 { font: 500 19px/1.3 "Jost", "Tiro Devanagari Hindi", sans-serif; margin: 0 0 14px; }
+.load-line { font: italic 17px/1.55 "Literata", "Tiro Devanagari Hindi", Georgia, serif; margin: 0; }
 
 /* page number and slider sit on the scene, like the mockup */
 .nav { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 14px;

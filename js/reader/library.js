@@ -74,6 +74,7 @@ window.AR = window.AR || {};
 
   // Ask for the story font now (js/main.js waits for it): the book opens so fast that the text would move when it arrives.
   if (document.fonts) ["", "italic ", "600 "].forEach((style) => document.fonts.load(style + '20px "Literata"').catch(() => {}));
+  if (document.fonts && AR.language.code === "hi") ["", "italic "].forEach((style) => document.fonts.load(style + '20px "Tiro Devanagari Hindi"', "अ").catch(() => {}));
 
   function openReader() {
     const reader = AR.reader;
@@ -123,7 +124,7 @@ window.AR = window.AR || {};
   // The first words of the page you open at, up to the first sentence end (24 words at most).
   function startLine(page) {
     const w = page.type === "text" ? AR.words[page.pieces[0].para].slice(page.pieces[0].from, page.pieces[0].to) : AR.words[0];
-    const end = w.findIndex((x) => /[.!?]["’”)]*$/.test(x));
+    const end = w.findIndex((x) => /[.!?।]["’”)]*$/.test(x));
     const n = Math.min(end < 0 ? w.length : end + 1, 24);
     return w.slice(0, n).join(" ") + (n < w.length ? " …" : "");
   }
