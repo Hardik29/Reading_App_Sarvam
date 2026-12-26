@@ -38,9 +38,14 @@ def run(browser):
     page.evaluate("AR.goTo(AR.reader.pages.findIndex((p) => p.scene.scene === 'dark'), false)")
     page.wait_for_function("AR.music.state().scene === 'dark'")
     page.click("#listenBtn")
-    page.wait_for_function("(v) => AR.music.state().volume < v / 2", arg=normal)
+    page.wait_for_function("(v) => AR.music.state().volume < v / 5 && AR.music.state().highest < 210", arg=normal)
+    page.wait_for_function("AR.listen.audio.currentTime > 0 && !AR.listen.audio.paused")
+    page.evaluate("AR.listen.audio.pause()")   # as between two paragraphs: the music must not come up
+    page.wait_for_timeout(500)
+    if page.evaluate("AR.music.state().volume") > normal / 5:
+        problems.append("the music comes up between two paragraphs")
     page.click("#listenBtn")
-    page.wait_for_function("(v) => AR.music.state().volume === v", arg=normal)
+    page.wait_for_function("(v) => AR.music.state().volume === v && AR.music.state().highest > 7000", arg=normal)
     page.evaluate("AR.showView('library')")
     page.wait_for_function("!AR.music.state().running")
 

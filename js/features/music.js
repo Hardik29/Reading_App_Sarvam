@@ -1,7 +1,7 @@
 // Focus music: soft held notes and a little sea, wind or room sound, made in the browser. Each scene has its own tone,
 // and the tone also sets how loud it is. No melody and no beat, so nothing pulls the reader from the words.
 // In the reader's own books the tone of the book is held, and the mood of the paragraph only makes it a little louder or softer.
-// Uses: AR.settings, AR.save, AR.tone, AR.reader, AR.pageHooks, AR.listen, AR.root, AR.$.
+// Uses: AR.settings, AR.save, AR.tone, AR.reader, AR.pageHooks, AR.root, AR.$.
 // Adds: AR.music = { TONES, layer(ctx, scene) -> GainNode, state() }.
 window.AR = window.AR || {};
 (() => {
@@ -20,9 +20,11 @@ window.AR = window.AR || {};
   const FOR_MOOD = { calm: 1, tense: 0.85, sad: 0.85, happy: 1.1, excited: 1.15 };
   const VOLUME = 0.16;         // the whole music, quiet enough to forget
   const FADE = 5;              // seconds from one tone to the next
-  const UNDER_VOICE = 0.35, AT_BEDTIME = 0.6;
-  const toggle = AR.$("musicToggle");
-  let ctx = null, master = null, now = null;   // now = { scene, out } that plays
+  const AT_BEDTIME = 0.6;
+  const UNDER_VOICE = 0.15;    // while Listen is on, also between two paragraphs
+  const OPEN = 8000, BELOW_VOICE = 200;   // the highest sound let through (Hz): normally, and while Listen is on, so words stay clear
+  const toggle = AR.$("musicToggle"), listenBtn = AR.$("listenBtn");
+  let ctx = null, master = null, clear = null, now = null;   // now = { scene, out } that plays
 
   function hiss(ctx) {
     const buffer = ctx.createBuffer(1, ctx.sampleRate * 6, ctx.sampleRate), data = buffer.getChannelData(0);
@@ -97,6 +99,7 @@ window.AR = window.AR || {};
   function update() {
     const page = AR.reader.pages[AR.reader.index];
     const on = AR.settings.music && page && document.body.dataset.view === "read" && !document.hidden;
+    const listening = listenBtn.getAttribute("aria-pressed") === "true";
     if (!ctx) return;
     clearTimeout(sleepTimer);
     let volume = 0;
@@ -104,9 +107,13 @@ window.AR = window.AR || {};
       ctx.resume();
       const tone = AR.tone.now();   // null: the story of the app, or not known yet
       play(tone ? FOR_BOOK[tone.book] : page.scene.scene);
-      volume = VOLUME * (tone ? FOR_MOOD[tone.mood] : 1) * (AR.listen.audio.paused ? 1 : UNDER_VOICE) * (AR.root.dataset.bedtime === "on" ? AT_BEDTIME : 1);
+      volume = VOLUME * (tone ? FOR_MOOD[tone.mood] : 1) * (listening ? UNDER_VOICE : 1) * (AR.root.dataset.bedtime === "on" ? AT_BEDTIME : 1);
     } else sleepTimer = setTimeout(() => ctx.suspend(), 1200);
-    if (volume !== quiet) fade(master.gain, volume, 1);
+    if (volume !== quiet) {
+      const seconds = volume < quiet ? 0.4 : 2;   // out of the way quickly, back slowly
+      fade(master.gain, volume, seconds);
+      fade(clear.frequency, listening ? BELOW_VOICE : OPEN, seconds);
+    }
     quiet = volume;
   }
 
@@ -117,7 +124,10 @@ window.AR = window.AR || {};
       ctx = new AudioContext();
       master = ctx.createGain();
       master.gain.value = 0;
-      master.connect(ctx.destination);
+      clear = ctx.createBiquadFilter();
+      clear.type = "lowpass";
+      clear.frequency.value = OPEN;
+      master.connect(clear).connect(ctx.destination);
     }
     update();
   }
@@ -126,10 +136,10 @@ window.AR = window.AR || {};
   toggle.checked = AR.settings.music;
   toggle.addEventListener("change", () => { AR.settings.music = toggle.checked; AR.save(); if (ctx) update(); else wake(); });
   AR.pageHooks.push(update);
-  ["play", "pause"].forEach((name) => AR.listen.audio.addEventListener(name, update));
+  new MutationObserver(update).observe(listenBtn, { attributeFilter: ["aria-pressed"] });
   document.addEventListener("visibilitychange", update);
   new MutationObserver(update).observe(document.body, { attributeFilter: ["data-view"] });
   new MutationObserver(update).observe(AR.root, { attributeFilter: ["data-bedtime"] });
 
-  AR.music = { TONES, layer, state: () => ({ running: Boolean(ctx) && ctx.state === "running", scene: now && now.scene, volume: quiet }) };
+  AR.music = { TONES, layer, state: () => ({ running: Boolean(ctx) && ctx.state === "running", scene: now && now.scene, volume: quiet, highest: clear && clear.frequency.value }) };
 })();
