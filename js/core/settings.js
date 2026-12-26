@@ -3,7 +3,7 @@
 // Adds: AR.lastSeenAtLoad, AR.settings, AR.save(), AR.dateKey(date), AR.$(id), AR.root.
 window.AR = window.AR || {};
 (() => {
-  const settings = { fontSize: 0, ambient: true, dark: false, word: -1, marks: [], started: false, lang: "en", voice: "", // voice = the language Listen speaks, "" = the same as the text; word -1 = the cover
+  const settings = { fontSize: 0, ambient: true, dark: false, music: false, word: -1, marks: [], started: false, lang: "en", voice: "", // voice = the language Listen speaks, "" = the same as the text; word -1 = the cover
     streak: { count: 0, last: "", freezes: 0 }, // last = local date "YYYY-MM-DD" of the last finished scene
     accessCode: "", // for translating and reading aloud the reader's own books
     book: "", books: [], places: {}, // the open book ("" = the one that comes with the app), the reader's own books, and the places in the books not open now

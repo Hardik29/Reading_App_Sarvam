@@ -20,7 +20,7 @@ Open `index.html` in a browser, then press Read. To turn the page, tap the right
 | `js/reader/` | Library and reader: splits the story into 2-4 minute scenes, fits the text into pages, handles page turns, swipe-up to the next scene, bookmarks and the Aa menu |
 | `data/story.hi.js` | The Hindi story, made by `tools/translate_story.py` and corrected by hand |
 | `audio/`, `data/voice*.js` | The spoken story and its times, made by `tools/make_voice.py` |
-| `js/features/` | Small reader features: Listen, adding your own book, the "Last time" strip on return, and small surprises (fox, lamp, flock, star) |
+| `js/features/` | Small reader features: Listen, focus music, adding your own book, the "Last time" strip on return, and small surprises (fox, lamp, flock, star) |
 | `js/main.js` | Start-up |
 | `tests/` | `check.py` automated checks to run before each commit; `screens.py` screenshot capture and compare |
 | `js/stage/` | The stage: scenes and Father Brown are Flow images (`img/`), and [p5.brush](https://github.com/acamposuribe/p5.brush) draws the emotion strokes and small surprises on top. Father Brown walks on page turns |
