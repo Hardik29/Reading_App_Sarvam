@@ -72,7 +72,7 @@ def run(browser):
     # the end of a scene: its page shows, then the next scene starts
     page.evaluate("""(() => { const r = AR.reader; window.__hook = r.pages.findIndex((p) => p.type === 'hook');
       AR.goTo(__hook - 1, false); })()""")
-    page.wait_for_function("AR.listen.audio.currentTime > 0 && !AR.listen.audio.paused")
+    page.wait_for_function("AR.listen.audio.duration > 0 && AR.listen.audio.currentTime > 0 && !AR.listen.audio.paused")
     page.wait_for_timeout(400)
     page.evaluate("AR.listen.audio.currentTime = AR.listen.audio.duration - 0.4")
     until("the scene's last page did not show", "AR.reader.index === __hook")
