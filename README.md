@@ -6,7 +6,7 @@ An illustrated book where the story plays out on a small stage. While you read, 
 
 ## Run it
 
-Open `index.html` in a browser, then press Read. To turn the page, tap the right side, swipe, or press →; to go back, press ←.
+Open `index.html` in a browser, then press Read. To turn the page, tap the right side, swipe, or press →; to go back, press ←. Press the speaker button to have the story read aloud; the pages turn with the voice. Pick English or Hindi in the Aa menu.
 
 ## How it works
 
@@ -18,7 +18,9 @@ Open `index.html` in a browser, then press Read. To turn the page, tap the right
 | `data/story.js` | The prepared book: its paragraphs and scene timeline (generated) |
 | `js/core/` | Saved settings, the daily streak and bedtime mode |
 | `js/reader/` | Library and reader: splits the story into 2-4 minute scenes, fits the text into pages, handles page turns, swipe-up to the next scene, bookmarks and the Aa menu |
-| `js/features/` | Small reader features: the "Last time" strip on return, and small surprises (fox, lamp, flock, star) |
+| `data/story.hi.js` | The Hindi story, made by `tools/translate_story.py` and corrected by hand |
+| `audio/`, `data/voice*.js` | The spoken story and its times, made by `tools/make_voice.py` |
+| `js/features/` | Small reader features: Listen, the "Last time" strip on return, and small surprises (fox, lamp, flock, star) |
 | `js/main.js` | Start-up |
 | `tests/` | `check.py` automated checks to run before each commit; `screens.py` screenshot capture and compare |
 | `js/stage/` | The stage: scenes and Father Brown are Flow images (`img/`), and [p5.brush](https://github.com/acamposuribe/p5.brush) draws the emotion strokes and small surprises on top. Father Brown walks on page turns |
@@ -31,6 +33,22 @@ To rebuild the story data:
 ```
 python tools/build_story.py data/chesterton-brown.txt data/story.js
 ```
+
+## Voice and translation (Sarvam AI)
+
+Both are made once on your computer and saved as files, so readers need no key and cost nothing. You need Python 3, ffmpeg and a `.env` file (never committed) with:
+
+```
+SARVAM_API_KEY=your key
+```
+
+```
+python tools/translate_story.py hi     # what is missing in the Hindi text; hand corrections are kept
+python tools/make_voice.py hi          # the Hindi voice, about Rs 65 for the whole story
+python tools/make_voice.py en          # the English voice
+```
+
+Read a new translation before making its voice: the first Hindi version needed about 80 corrections. To add a language, see `docs/superpowers/specs/2026-12-26-languages-design.md`.
 
 ## Checks before every commit
 
