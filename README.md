@@ -52,7 +52,7 @@ Read a new translation before making its voice: the first Hindi version needed a
 
 ### The reader's own books
 
-These are translated and read aloud while you read, by two small server functions in `api/` (Vercel runs them by itself). The server needs two settings (Vercel: Project, Settings, Environment Variables, then deploy again):
+These are translated and read aloud while you read, by small server functions in `api/`, in the tone of the book (Vercel runs them by itself). The server needs two settings (Vercel: Project, Settings, Environment Variables, then deploy again):
 
 - `SARVAM_API_KEY`: your Sarvam key. It never reaches the browser.
 - `ACCESS_CODE`: a code you make up, at least 12 letters. Whoever has it can spend your Sarvam credits; readers type it in the Aa menu.

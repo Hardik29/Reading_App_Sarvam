@@ -35,7 +35,7 @@ window.AR = window.AR || {};
     return reply;
   }
 
-  const textsOf = (lang) => done[lang] || (done[lang] = books.translation(lang));
+  const textsOf = (lang) => done[lang] || (done[lang] = books.kept(lang));
 
   // Translate paragraph p and the short ones after it.
   function batch(p, lang) {
@@ -50,7 +50,7 @@ window.AR = window.AR || {};
     const work = (async () => {
       const answer = await (await ask("/api/translate", { lang, before, texts: list.map((k) => source[k]) })).json();
       list.forEach((k, i) => { texts[k] = answer.texts[i]; });
-      if (!books.saveTranslation(lang, texts)) tell("There is no room left to keep the translation. Remove one of your books.");
+      if (!books.keep(lang, texts)) tell("There is no room left to keep the translation. Remove one of your books.");
       if (lang === code) apply(list);
     })().finally(() => list.forEach((k) => delete asked[lang + ":" + k]));
     list.forEach((k) => { asked[lang + ":" + k] = work; });

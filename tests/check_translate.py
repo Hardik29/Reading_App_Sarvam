@@ -28,7 +28,14 @@ class Sarvam(http.server.BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         body["key"] = self.headers["api-subscription-key"]
         Sarvam.calls.append(body)
-        if "messages" in body:
+        rules = body["messages"][0]["content"] if "messages" in body else ""
+        if "how a narrator should read a whole book" in rules:
+            answer = {"choices": [{"finish_reason": "stop", "message": {"content": "A funny detective story.\nMystery"}}]}
+        elif "help a narrator" in rules:   # every second paragraph is tense, one answer is nonsense
+            moods = ["calm", "tense"] * 6
+            lines = [f"{n + 1} {moods[n]}" for n in range(body["messages"][1]["content"].count("\n") + 1)]
+            answer = {"choices": [{"finish_reason": "stop", "message": {"content": "\n".join(lines) + "\n99 purple"}}]}
+        elif "messages" in body:
             lines = body["messages"][-1]["content"].split("\n")
             language = body["messages"][0]["content"].split("into ")[1].split(" ")[0]
             text = (" " if Sarvam.join_lines else "\n").join(f"{language} {x}" for x in lines)
@@ -77,7 +84,7 @@ def check_server(url, problems):
     for name, path, body, status in (
         ("wrong code", "translate", {**ok, "code": "x"}, 401), ("no code", "speak", {"lang": "hi", "text": "x"}, 401),
         ("odd language", "translate", {**ok, "lang": "constructor"}, 400), ("no texts", "translate", {**ok, "texts": []}, 400),
-        ("too long", "translate", {**ok, "texts": ["a" * 7000]}, 413), ("too long to read", "speak", {**ok, "text": "a" * 1001}, 413),
+        ("too long", "translate", {**ok, "texts": ["a" * 7000]}, 413), ("odd tone", "speak", {**ok, "text": "x", "book": "purple"}, 400), ("too long to read", "speak", {**ok, "text": "a" * 1001}, 413),
     ):
         got = post(url + "api/" + path, body)[0]
         if got != status:
@@ -154,12 +161,20 @@ def check_reader(browser, url, problems):
     page.click("#listenBtn")
     page.wait_for_function("AR.listen.audio.src.startsWith('blob:') && AR.listen.audio.currentTime > 0.3")
     start = page.evaluate("AR.reader.index")
-    page.evaluate("AR.listen.audio.playbackRate = 4")
     page.wait_for_function("(i) => AR.reader.index >= i + 2", arg=start, timeout=30000)   # the voice turns the pages
     page.click("#listenBtn")
     expect("the voice goes on after Listen is off", page.evaluate("AR.listen.audio.paused"))
     spoken = [c["text"] for c in Sarvam.calls if "speaker" in c]
     expect("the voice does not read the Hindi text:", any(t.startswith("Hindi") for t in spoken) and all(c["target_language_code"] == "hi-IN" for c in Sarvam.calls if "speaker" in c))
+    # one narrator and one tone for the whole book; the paragraphs only move a little around it
+    said = [c for c in Sarvam.calls if "speaker" in c]
+    expect("the tone of the book is not used or not shown:", page.evaluate("[AR.books.entry.tone, toneName.textContent, toneRow.hidden]") == ["mystery", "Mystery", False]
+           and {c["speaker"] for c in said} == {"mukul_hi_suspense"}, {c["speaker"] for c in said})
+    pitches = {c["pitch"] for c in said}
+    expect("the paragraphs all sound the same, or too different:", len(pitches) > 1 and max(pitches) - min(pitches) <= 0.08, pitches)
+    expect("the speed is wrong:", 0.9 < page.evaluate("AR.listen.audio.defaultPlaybackRate") < 1, page.evaluate("AR.listen.audio.defaultPlaybackRate"))
+    asked = [c["messages"][0]["content"] for c in Sarvam.calls if "messages" in c]
+    expect("the tone of the book is asked for more than once", sum("how a narrator should read a whole book" in x for x in asked) == 1)
     page.evaluate("(i) => AR.goTo(i, false)", start)
     page.click("#listenBtn")
     page.wait_for_function("AR.listen.audio.src.startsWith('blob:') && AR.listen.audio.currentTime > 0.3")

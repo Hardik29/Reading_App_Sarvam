@@ -1,6 +1,7 @@
 // Focus music: soft held notes and a little sea, wind or room sound, made in the browser. Each scene has its own tone,
 // and the tone also sets how loud it is. No melody and no beat, so nothing pulls the reader from the words.
-// Uses: AR.settings, AR.save, AR.reader, AR.pageHooks, AR.listen, AR.root, AR.$.
+// In the reader's own books the tone of the book is held, and the mood of the paragraph only makes it a little louder or softer.
+// Uses: AR.settings, AR.save, AR.tone, AR.reader, AR.pageHooks, AR.listen, AR.root, AR.$.
 // Adds: AR.music = { TONES, layer(ctx, scene) -> GainNode, state() }.
 window.AR = window.AR || {};
 (() => {
@@ -15,6 +16,8 @@ window.AR = window.AR || {};
     idea: { notes: [146.8, 220, 329.6, 440], bright: 1300, loud: 0.6, air: [500, 0.08, 10] },       // clear, bright
     release: { notes: [98, 196, 246.9, 293.7, 440], bright: 1100, loud: 0.8, air: [350, 0.12, 10] },// warm, relieved
   };
+  const FOR_BOOK = { calm: "seafront", warm: "release", funny: "release", adventure: "wind", mystery: "dark", sad: "twilight", serious: "room", devotional: "memory" };
+  const FOR_MOOD = { calm: 1, tense: 0.85, sad: 0.85, happy: 1.1, excited: 1.15 };
   const VOLUME = 0.16;         // the whole music, quiet enough to forget
   const FADE = 5;              // seconds from one tone to the next
   const UNDER_VOICE = 0.35, AT_BEDTIME = 0.6;
@@ -99,8 +102,9 @@ window.AR = window.AR || {};
     let volume = 0;
     if (on) {
       ctx.resume();
-      play(page.scene.scene);
-      volume = VOLUME * (AR.listen.audio.paused ? 1 : UNDER_VOICE) * (AR.root.dataset.bedtime === "on" ? AT_BEDTIME : 1);
+      const tone = AR.tone.now();   // null: the story of the app, or not known yet
+      play(tone ? FOR_BOOK[tone.book] : page.scene.scene);
+      volume = VOLUME * (tone ? FOR_MOOD[tone.mood] : 1) * (AR.listen.audio.paused ? 1 : UNDER_VOICE) * (AR.root.dataset.bedtime === "on" ? AT_BEDTIME : 1);
     } else sleepTimer = setTimeout(() => ctx.suspend(), 1200);
     if (volume !== quiet) fade(master.gain, volume, 1);
     quiet = volume;

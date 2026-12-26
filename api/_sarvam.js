@@ -1,18 +1,20 @@
-// Shared by the two server functions: checks the access code and calls Sarvam. The Sarvam key never leaves the server.
+// Shared by the server functions: checks the access code and calls Sarvam. The Sarvam key never leaves the server.
 // Needs in the server's settings: SARVAM_API_KEY and ACCESS_CODE (at least 12 letters).
 const { createHash, timingSafeEqual } = require("node:crypto");
 
-const LANGUAGES = {   // code: [name for the translator, Sarvam's code, voice]
-  en: ["English", "en-IN", "shubh_en_audiobook"],
-  hi: ["Hindi (Devanagari)", "hi-IN", "shubh_hi_stories_mixed"],
-  bn: ["Bengali", "bn-IN", "bimal_bn_suspense"],
-  mr: ["Marathi", "mr-IN", "mukul_mr_stories"],
-  ta: ["Tamil", "ta-IN", "vijay_ta_narration"],
-  te: ["Telugu", "te-IN", "chiranjeevi_te_stories"],
-  kn: ["Kannada", "kn-IN", "prajwal_kn_narration"],
-  pa: ["Punjabi (Gurmukhi)", "pa-IN", "harpreet_pa_narration"],
-  or: ["Odia", "od-IN", "debasish_or_narration"],
+const LANGUAGES = {   // code: [name for the translator, Sarvam's code]
+  en: ["English", "en-IN"],
+  hi: ["Hindi (Devanagari)", "hi-IN"],
+  bn: ["Bengali", "bn-IN"],
+  mr: ["Marathi", "mr-IN"],
+  ta: ["Tamil", "ta-IN"],
+  te: ["Telugu", "te-IN"],
+  kn: ["Kannada", "kn-IN"],
+  pa: ["Punjabi (Gurmukhi)", "pa-IN"],
+  or: ["Odia", "od-IN"],
 };
+const BOOK_TONES = ["calm", "warm", "funny", "adventure", "mystery", "sad", "serious", "devotional"];
+const MOODS = ["calm", "tense", "sad", "happy", "excited"];
 
 class Problem extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -29,13 +31,18 @@ const guarded = (work) => async (req, res) => {
     if (ACCESS_CODE.length < 12) throw new Problem(503, "The server's ACCESS_CODE is too short: use at least 12 letters.");
     const body = req.body || {};
     if (!timingSafeEqual(hash(body.code), hash(ACCESS_CODE))) throw new Problem(401, "This access code is not right.");
-    if (!Object.hasOwn(LANGUAGES, body.lang)) throw new Problem(400, "This language does not work yet.");
-    await work(body, LANGUAGES[body.lang], res);
+    await work(body, res);
   } catch (e) {
     if (!(e instanceof Problem)) console.error(e);
     res.status(e.status || 500).json({ error: e instanceof Problem ? e.message : "Something went wrong on the server." });
   }
 };
+
+function languageOf({ lang }) {
+  if (!Object.hasOwn(LANGUAGES, lang)) throw new Problem(400, "This language does not work yet.");
+  const [name, sarvamCode] = LANGUAGES[lang];
+  return { name, sarvamCode };
+}
 
 async function sarvam(path, body) {
   for (const wait of [2000, 6000, 0]) {
@@ -52,4 +59,4 @@ async function sarvam(path, body) {
   }
 }
 
-module.exports = { guarded, sarvam, Problem };
+module.exports = { guarded, sarvam, Problem, languageOf, BOOK_TONES, MOODS };

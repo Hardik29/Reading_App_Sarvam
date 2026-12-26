@@ -13,7 +13,7 @@ window.AR = window.AR || {};
   btn.hidden = !voice;
   const own = AR.books.own;
   const SILENCE = "data:audio/wav;base64,UklGRiUAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQEAAACA";
-  let clip = null;          // own books: the clip that plays now, { para, a, b, blob }
+  let clip = null;          // own books: the clip that plays now, { para, a, b, blob, speed }
   let asked = 0;            // own books: counts the clips asked for, so a late one is dropped
   const audio = new Audio();
   let on = false, para = -1, waitTimer = null;
@@ -56,6 +56,7 @@ window.AR = window.AR || {};
       clip = next;
       if (!clip) { finished(); return; }   // nothing to say here, such as "* * *"
       URL.revokeObjectURL(audio.src);
+      audio.defaultPlaybackRate = clip.speed;   // a new sound starts at this speed; the voice keeps its height
       audio.src = URL.createObjectURL(clip.blob);
       await new Promise((ready) => audio.addEventListener("loadedmetadata", ready, { once: true }));
       if (mine !== asked) return;

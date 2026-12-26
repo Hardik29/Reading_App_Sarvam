@@ -4,7 +4,7 @@
 const http = require("node:http"), fs = require("node:fs"), path = require("node:path");
 const ROOT = path.resolve(__dirname, "..");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".webp": "image/webp", ".mp3": "audio/mpeg", ".woff2": "font/woff2" };
-const API = { "/api/translate": require("../api/translate.js"), "/api/speak": require("../api/speak.js") };
+const API = { "/api/translate": require("../api/translate.js"), "/api/speak": require("../api/speak.js"), "/api/tone": require("../api/tone.js") };
 
 const server = http.createServer(async (req, res) => {
   const url = decodeURIComponent(new URL(req.url, "http://x").pathname);

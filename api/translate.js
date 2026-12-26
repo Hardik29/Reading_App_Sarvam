@@ -1,6 +1,6 @@
 // POST { code, lang, texts: [paragraph, ...], before: [[original, translation], ...] } -> { texts: [translation, ...] }
 // before = the paragraphs just before, so the translator knows who is speaking.
-const { guarded, sarvam, Problem } = require("./_sarvam.js");
+const { guarded, sarvam, Problem, languageOf } = require("./_sarvam.js");
 const MAX_CHARS = 6000;
 
 const rules = (language) => `You translate a book into ${language} for ordinary adult readers.
@@ -27,7 +27,8 @@ async function translate(texts, before, language) {
   return out;
 }
 
-module.exports = guarded(async ({ texts, before = [] }, [language], res) => {
+module.exports = guarded(async (body, res) => {
+  const { texts, before = [] } = body, language = languageOf(body).name;
   const good = Array.isArray(texts) && texts.length > 0 && texts.length <= 10 && texts.every((t) => isText(t) && t.trim() && !t.includes("\n"))
     && Array.isArray(before) && before.length <= 3 && before.every((b) => Array.isArray(b) && b.length === 2 && b.every(isText));
   if (!good) throw new Problem(400, "There is nothing to translate.");

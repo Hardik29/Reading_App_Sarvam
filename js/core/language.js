@@ -23,7 +23,7 @@ window.AR = window.AR || {};
   }
 
   if (own && code !== original) {
-    const done = AR.books.translation(code), { title, author, book, paragraphs, timeline } = window.STORY;
+    const done = AR.books.kept(code), { title, author, book, paragraphs, timeline } = window.STORY;
     window.TRANSLATION = { head: [title, author, book], labels: timeline.map((t) => t.label), paragraphs: paragraphs.map((p, i) => done[i] || p) };
   }
 
