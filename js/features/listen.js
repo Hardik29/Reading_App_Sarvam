@@ -1,13 +1,13 @@
 // Listen: the story is read aloud and the pages turn with the voice.
-// The sound is made beforehand by tools/make_voice.py: audio/<paragraph>.mp3, times in data/voice.js.
-// Uses: window.VOICE (English only), AR.language, AR.words, AR.reader, AR.goTo, AR.pageHooks, AR.$.
+// The sound is made beforehand by tools/make_voice.py: audio/<paragraph>.mp3 (Hindi: audio/hi/), times in window.VOICE.
+// Uses: window.VOICE, AR.language, AR.words, AR.reader, AR.goTo, AR.pageHooks, AR.$.
 // Adds: AR.listen = { audio, timeOf(para, word) }.
 window.AR = window.AR || {};
 (() => {
   const HOOK_WAIT = 3000;   // ms on the page at the end of a scene
   const LEAD = 0.3;         // turn the page this many seconds before its first word
   const btn = AR.$("listenBtn");
-  btn.hidden = AR.language.code !== "en";   // the other languages have no voice yet
+  const folder = AR.language.code === "en" ? "audio/" : `audio/${AR.language.code}/`;
   const audio = new Audio();
   let on = false, para = -1, waitTimer = null;
   let turning = false;      // true while the voice itself turns the page
@@ -31,7 +31,7 @@ window.AR = window.AR || {};
   }
 
   function play(p, word) {
-    if (p !== para) audio.src = `audio/${String(p).padStart(3, "0")}.mp3`;
+    if (p !== para) audio.src = folder + `${String(p).padStart(3, "0")}.mp3`;
     para = p;
     audio.currentTime = timeOf(p, word);
     audio.play().catch((e) => { if (e.name !== "AbortError") setOn(false); });   // AbortError: another page came first

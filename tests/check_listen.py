@@ -7,26 +7,26 @@ from check import PAGE, watch
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
-def files_check():
+def files_check(story_file, voice_file, folder):
     """Every paragraph has a voice file, and its times go up to the last word."""
     def load(name):
         text = (ROOT / "data" / name).read_text(encoding="utf-8")
         return text[text.index("= ") + 2:text.rindex(";")]
-    paragraphs = json.loads(load("story.js"))["paragraphs"]
-    voice = json.loads(load("voice.js"))
+    paragraphs = json.loads(load(story_file))["paragraphs"]
+    voice = json.loads(load(voice_file))
     problems = []
     if len(voice) != len(paragraphs):
-        problems.append(f"{len(voice)} spoken paragraphs, the story has {len(paragraphs)}")
+        problems.append(f"{voice_file}: {len(voice)} spoken paragraphs, the story has {len(paragraphs)}")
     for n, marks in enumerate(voice):
-        if not (ROOT / "audio" / f"{n:03}.mp3").exists():
-            problems.append(f"audio/{n:03}.mp3 is missing")
+        if not (ROOT / folder / f"{n:03}.mp3").exists():
+            problems.append(f"{folder}/{n:03}.mp3 is missing")
         if marks[0] != [0, 0] or marks != sorted(marks) or marks[-1][0] != len(paragraphs[n].split(" ")):
-            problems.append(f"paragraph {n}: wrong times {marks}")
+            problems.append(f"{voice_file} paragraph {n}: wrong times {marks}")
     return problems
 
 
 def run(browser):
-    problems = files_check()
+    problems = files_check("story.js", "voice.js", "audio") + files_check("story.hi.js", "voice.hi.js", "audio/hi")
     page = browser.new_page(viewport={"width": 390, "height": 844})
     page.set_default_timeout(15000)
     watch(page, problems)

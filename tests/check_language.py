@@ -43,8 +43,15 @@ def run(browser):
             problems.append(f"{name}: another place after changing language: {before['para']} {before['share']:.2f} -> {after['para']} {after['share']:.2f}")
         if page.evaluate("AR.settings.marks.length") != 1:
             problems.append(f"{name}: the bookmark is gone")
-        if page.is_visible("#listenBtn"):
-            problems.append(f"{name}: Listen shows, but there is no Hindi voice")
+        # Listen reads the Hindi sound from this page
+        page.click("#listenBtn")
+        try:
+            page.wait_for_function("""(() => { const p = AR.reader.pages[AR.reader.index].pieces[0], a = AR.listen.audio;
+              return !a.paused && a.src.endsWith('audio/hi/' + String(p.para).padStart(3, '0') + '.mp3')
+                && a.currentTime > AR.listen.timeOf(p.para, p.from) + 0.2; })()""", timeout=8000)
+        except Exception:
+            problems.append(f"{name}: the Hindi voice does not play: {page.evaluate('AR.listen.audio.src')}")
+        page.click("#listenBtn")
 
         # every Hindi page fits, and every word is on a page
         bad = page.evaluate("""(() => { const out = []; let words = 0; const el = document.getElementById('page');

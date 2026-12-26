@@ -1,6 +1,7 @@
 // The story's language. English is in data/story.js; the others are in data/story.<code>.js (made by tools/translate_story.py).
+// The voice times are in data/voice.js and data/voice.<code>.js (made by tools/make_voice.py).
 // Uses: window.STORY, AR.settings, AR.save, AR.$.
-// Adds: AR.language = { code, change(code), restorePlace() }, window.TRANSLATION (when it is not English).
+// Adds: AR.language = { code, change(code), restorePlace() }, window.TRANSLATION (when it is not English), window.VOICE.
 window.AR = window.AR || {};
 (() => {
   const LANGUAGES = { en: "English", hi: "हिन्दी" };
@@ -8,7 +9,8 @@ window.AR = window.AR || {};
   const code = LANGUAGES[settings.lang] ? settings.lang : "en";
 
   // Written into the page here, so the story is ready before the next script starts.
-  if (code !== "en") document.write(`<script src="data/story.${code}.js"><\/script>`);
+  const files = code === "en" ? ["voice.js"] : [`story.${code}.js`, `voice.${code}.js`];
+  files.forEach((file) => document.write(`<script src="data/${file}"><\/script>`));
   ["page", "measure", "lastTime", "loadLine", "barTitle", "barSub", "cardTitle", "prepTitle"].forEach((id) => { AR.$(id).lang = code; });
 
   // A place is a word number, and every language has other words. So keep it as [paragraph, share of the paragraph].
