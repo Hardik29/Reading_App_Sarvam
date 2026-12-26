@@ -5,3 +5,5 @@ Thumbs.db
 desktop.ini
 design/flow/*.png
 design/flow/shots/
+.env
+design/voice/

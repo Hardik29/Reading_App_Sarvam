@@ -24,6 +24,9 @@ body.classic #read { --action-h: 64px; --page-ink: var(--ink); }
 .name span { font-size: 14px; color: var(--page-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .aa { font: 500 21px/1 "Literata", Georgia, serif; }
 #markBtn[aria-pressed=true] .icon { fill: var(--accent); stroke: var(--accent); }
+#listenBtn[aria-pressed=true] .icon { fill: currentColor; }
+#listenBtn .waves { fill: none; }
+#listenBtn[aria-pressed=false] .waves { opacity: .35; }
 
 
 .page-box { position: relative; z-index: 2; overflow: hidden; perspective: 1400px; cursor: pointer; }
