@@ -85,7 +85,7 @@ def run(browser):
     expect("TXT paragraphs:", book["n"] == 52 and book["first"] == "CHAPTER ONE" and book["second"] == PARAGRAPHS[0] and book["last"] == PARAGRAPHS[49], [book["n"], book["last"][:40]])
     expect("TXT title:", page.inner_text("#barTitle") == "A <b>Test</b> Book", page.inner_text("#barTitle"))
     expect("the picture does not change at chapter two:", 16 in book["turns"], book["turns"])
-    expect("Listen, Language or Voice shows for an own book", not any(page.is_visible(x) for x in ("#listenBtn",)) and page.evaluate("langRow.hidden && voiceRow.hidden"))
+    expect("Listen or Voice does not show for an own book", page.is_visible("#listenBtn") and page.evaluate("!langRow.hidden && !voiceRow.hidden"))
     for _ in range(5):
         page.keyboard.press("ArrowRight")
         page.wait_for_timeout(80)

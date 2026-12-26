@@ -1,6 +1,6 @@
 // Showing a page, turning pages, and moving between scenes.
 // Uses: AR.TURN_MS, AR.settings, AR.save, AR.streak, AR.story, AR.words, AR.scenes, AR.pieceEl, AR.$, AR.root, Stage.*.
-// Adds: AR.panFor(i) -> { pan, run }, AR.bookTitle, AR.teaserFor(ep), AR.reader = { pages, index }, AR.render(i), AR.goTo(i, animate, walkOnJump),
+// Adds: AR.panFor(i) -> { pan, run }, AR.bookTitle, AR.teaserFor(ep), AR.marksOn(i) -> marks[], AR.reader = { pages, index }, AR.render(i), AR.goTo(i, animate, walkOnJump),
 //       AR.pageHooks (callbacks (i, old, animate) run at the end of goTo), AR.next(), AR.prev(), AR.nextScene(), AR.prevScene().
 window.AR = window.AR || {};
 (() => {
@@ -64,8 +64,13 @@ window.AR = window.AR || {};
       : `Scene ${Math.min(pg.ep + 1, scenes.length)} of ${scenes.length}`;
     slider.value = i + 1;
     slider.style.setProperty("--fill", (pages.length > 1 ? (i / (pages.length - 1)) * 100 : 0) + "%");
-    const marked = AR.settings.marks.includes(pg.word);
-    markBtn.setAttribute("aria-pressed", String(marked));
+    markBtn.setAttribute("aria-pressed", String(marksOn(i).length > 0));
+  }
+
+  // The bookmarks that lie on page i. Another text size or language makes other pages, so a mark can be in the middle of one.
+  function marksOn(i) {
+    const from = reader.pages[i].word, next = reader.pages[i + 1];
+    return AR.settings.marks.filter((m) => m === from || (m > from && next && m < next.word));
   }
 
   // The page at the end of each scene: how far you are, a teaser, and a clear place to stop.
@@ -166,6 +171,7 @@ window.AR = window.AR || {};
     goTo(reader.index > start ? start : firstPageOf(Math.max(0, ep - 1)), true, true);
   }
 
+  AR.marksOn = marksOn;
   AR.render = render;
   AR.goTo = goTo;
   AR.panFor = panFor;

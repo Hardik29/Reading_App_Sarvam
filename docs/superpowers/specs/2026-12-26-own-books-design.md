@@ -13,9 +13,13 @@ Status: asked for by the owner 2026-12-26 ("option to upload the book", "lang is
 - The Aa menu gets "Voice": the same as the text, English or Hindi. So the page can be English while the voice is Hindi.
 - Across languages the place is the share of the paragraph, so pages turn a little less exactly.
 
-## Part 2 (needs a small server on Vercel)
-- Translate and read aloud the reader's own books with Sarvam. The key stays on the server.
-- It spends the owner's credits, so it asks for an access code.
+## Part 2 (a small server on Vercel)
+- `api/translate.js` and `api/speak.js` call Sarvam. The key stays on the server; every request needs the owner's access code.
+- Nine languages: English, Hindi, Bengali, Marathi, Tamil, Telugu, Kannada, Punjabi, Odia (those with a storytelling voice).
+- Only the part being read is translated: from the open page about 700 words ahead. A page is pale until its text arrives.
+- The voice is made in pieces of about 300 letters, one piece ahead.
+- Translations stay in localStorage and voice pieces in the browser's cache, so nothing is paid for twice on one device.
+- Text and voice can be in different languages, as in part 1.
 
 ## Approaches for storing books
 - **Picked: localStorage.** Simple, and ready before the first page is drawn. Holds a few novels; when it is full the app says so.

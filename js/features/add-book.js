@@ -1,5 +1,5 @@
 // Add your own book: a TXT or EPUB file becomes a story like the one in data/story.js. Nothing leaves this device.
-// Uses: AR.books, AR.$.
+// Uses: AR.books, AR.speech, AR.$.
 // Adds: AR.addBook = { read(file) -> Promise<book> }; fills the list of other books in the library.
 window.AR = window.AR || {};
 (() => {
@@ -133,7 +133,7 @@ window.AR = window.AR || {};
         x.className = "other-remove";
         x.textContent = "Remove";
         x.setAttribute("aria-label", "Remove " + b.title);
-        x.addEventListener("click", () => { if (confirm(`Remove “${b.title}” from this device?`)) { AR.books.remove(b.id); showList(); } });
+        x.addEventListener("click", () => { if (confirm(`Remove “${b.title}” from this device?`)) { AR.books.remove(b.id); AR.speech.forget(b.id); showList(); } });
         li.append(x);
       }
       list.append(li);

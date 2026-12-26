@@ -44,10 +44,9 @@ window.AR = window.AR || {};
   slider.addEventListener("input", () => AR.goTo(Number(slider.value) - 1, true));
 
   markBtn.addEventListener("click", () => {
-    const w = AR.reader.pages[AR.reader.index].word;
-    const s = AR.settings;
-    s.marks = s.marks.includes(w) ? s.marks.filter((m) => m !== w) : [...s.marks, w];
-    markBtn.setAttribute("aria-pressed", String(s.marks.includes(w)));
+    const s = AR.settings, here = AR.marksOn(AR.reader.index);
+    s.marks = here.length ? s.marks.filter((m) => !here.includes(m)) : [...s.marks, AR.reader.pages[AR.reader.index].word];
+    markBtn.setAttribute("aria-pressed", String(!here.length));
     AR.save();
   });
 

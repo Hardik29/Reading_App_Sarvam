@@ -1,6 +1,8 @@
 // Which book is open: the story that comes with the app, or one of the reader's own (kept in this browser only).
 // Uses: window.STORY, AR.settings, AR.save.
-// Adds: AR.books = { own, justOpened, list(), open(id), add(book), remove(id) }. Puts the reader's own book in window.STORY.
+// Adds: AR.books = { own, entry, justOpened, list(), open(id), add(book), remove(id), translation(lang), saveTranslation(lang, texts) }.
+//   entry = this book in the settings: { id, title, author, lang, voice }; lang "" = as written, voice "" = the same as the text.
+//   Puts the reader's own book in window.STORY.
 window.AR = window.AR || {};
 (() => {
   const settings = AR.settings;
@@ -41,11 +43,18 @@ window.AR = window.AR || {};
   }
 
   function remove(id) {
-    localStorage.removeItem(keyOf(id));
+    Object.keys(localStorage).filter((k) => k.startsWith(keyOf(id))).forEach((k) => localStorage.removeItem(k));   // the book and its translations
     settings.books = settings.books.filter((b) => b.id !== id);
     delete settings.places[id];
     AR.save();
   }
 
-  AR.books = { own: settings.book !== "", justOpened, list: () => [FIRST, ...settings.books], open, add, remove };
+  // What is translated so far of the open book: { paragraph number: text }.
+  const translation = (lang) => JSON.parse(localStorage.getItem(keyOf(settings.book) + "-" + lang) || "{}");
+  function saveTranslation(lang, texts) {
+    try { localStorage.setItem(keyOf(settings.book) + "-" + lang, JSON.stringify(texts)); return true; } catch (e) { return false; }
+  }
+
+  const entry = settings.books.find((b) => b.id === settings.book);
+  AR.books = { own: settings.book !== "", entry, translation, saveTranslation, justOpened, list: () => [FIRST, ...settings.books], open, add, remove };
 })();

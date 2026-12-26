@@ -62,7 +62,7 @@
       </article>
       <div id="myBooks" class="my-books">
         <label class="add-book">Add a book<input type="file" id="addFile" accept=".txt,.epub,text/plain,application/epub+zip"></label>
-        <p class="muted small" id="addNote" role="status">TXT or EPUB. It stays on this device.</p>
+        <p class="muted small" id="addNote" role="status">TXT or EPUB. It stays on this device. Only the parts you translate or listen to are sent to Sarvam AI.</p>
         <h3 id="otherTitle">Other books</h3>
         <ul id="otherBooks"></ul>
       </div>
@@ -133,6 +133,8 @@
         </div>
         <label class="menu-row" id="langRow"><span>Language</span><select id="langSelect"></select></label>
         <label class="menu-row" id="voiceRow"><span>Voice</span><select id="voiceSelect"></select></label>
+        <label class="menu-row" id="codeRow" hidden><span>Access code</span><input type="password" id="codeInput" autocomplete="off"></label>
+        <p class="menu-note" id="aiNote" role="status" hidden></p>
         <label class="menu-row"><span>Dark page</span><input type="checkbox" id="darkToggle"></label>
         <label class="menu-row"><span>Bedtime <small>(on 9 pm–6 am)</small></span><input type="checkbox" id="bedToggle"></label>
         <label class="menu-row"><span>Living Pages</span><input type="checkbox" id="ambToggle" checked></label>
@@ -174,6 +176,8 @@
   <script src="js/reader/menu.js"></script>
   <script src="js/features/last-time.js"></script>
   <script src="js/features/surprises.js"></script>
+  <script src="js/features/translate.js"></script>
+  <script src="js/features/speech.js"></script>
   <script src="js/features/listen.js"></script>
   <script src="js/features/add-book.js"></script>
   <script src="js/main.js"></script>

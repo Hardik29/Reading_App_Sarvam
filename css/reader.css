@@ -123,3 +123,8 @@ body.classic .nav { color: var(--muted); text-shadow: none; }
 .ready { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .3; transition: opacity .6s, background .6s; }
 .ready.on { opacity: 1; background: #bfe3a6; }
 
+
+/* waiting for a translation or for the voice */
+.page { transition: opacity .3s; }
+.page[aria-busy=true] { opacity: .45; }
+#listenBtn[aria-busy=true] { opacity: .5; }

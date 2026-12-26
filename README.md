@@ -36,7 +36,7 @@ python tools/build_story.py data/chesterton-brown.txt data/story.js
 
 ## Voice and translation (Sarvam AI)
 
-Both are made once on your computer and saved as files, so readers need no key and cost nothing. You need Python 3, ffmpeg and a `.env` file (never committed) with:
+For the story that comes with the app, both are made once on your computer and saved as files, so readers need no key and cost nothing. You need Python 3, ffmpeg and a `.env` file (never committed) with:
 
 ```
 SARVAM_API_KEY=your key
@@ -49,6 +49,15 @@ python tools/make_voice.py en          # the English voice
 ```
 
 Read a new translation before making its voice: the first Hindi version needed about 80 corrections. To add a language, see `docs/superpowers/specs/2026-12-26-languages-design.md`.
+
+### The reader's own books
+
+These are translated and read aloud while you read, by two small server functions in `api/` (Vercel runs them by itself). The server needs two settings (Vercel: Project, Settings, Environment Variables, then deploy again):
+
+- `SARVAM_API_KEY`: your Sarvam key. It never reaches the browser.
+- `ACCESS_CODE`: a code you make up, at least 12 letters. Whoever has it can spend your Sarvam credits; readers type it in the Aa menu.
+
+To try it on your computer, put both in `.env` and run `node --env-file=.env tools/serve.js` (Node 20 or newer).
 
 ## Checks before every commit
 

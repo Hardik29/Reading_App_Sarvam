@@ -36,12 +36,18 @@ window.AR = window.AR || {};
     return n + piece.from;
   }
 
+  // The pages of each scene from last time, used again when nothing in them changed (a long book has a hundred scenes).
+  let kept = [], keptSize = "";
+
   function paginate() {
     const { words, scenes, story, totalWords } = AR;
     const pad = parseFloat(getComputedStyle(pageEl).paddingTop) + parseFloat(getComputedStyle(pageEl).paddingBottom);
     measure.style.height = Math.round((pageEl.offsetHeight - pad) * fillNow() + pad) + "px";
     measure.style.width = pageEl.offsetWidth + "px";
     measure.innerHTML = "";
+    const size = [measure.style.height, measure.style.width, getComputedStyle(measure).fontSize].join();
+    if (size !== keptSize) kept = [];
+    keptSize = size;
     const pages = [{ type: "cover" }];
     let current = [];
     const finishPage = () => {
@@ -51,6 +57,13 @@ window.AR = window.AR || {};
     };
 
     scenes.forEach((sc, n) => {
+     const text = words.slice(sc.from, sc.to);
+     if (kept[n] && kept[n].text.every((w, k) => w === text[k])) {
+       kept[n].pages.forEach((pieces) => pages.push({ type: "text", pieces }));
+       if (n < scenes.length - 1) pages.push({ type: "hook", ep: n });
+       return;
+     }
+     const firstPage = pages.length;
      for (let para = sc.from; para < sc.to; para++) {
       const w = words[para];
       let from = 0;
@@ -80,6 +93,7 @@ window.AR = window.AR || {};
       }
      }
       finishPage();
+      kept[n] = { text, pages: pages.slice(firstPage).map((pg) => pg.pieces) };
       if (n < scenes.length - 1) pages.push({ type: "hook", ep: n });
     });
     pages.push({ type: "end" });
